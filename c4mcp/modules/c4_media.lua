@@ -202,6 +202,201 @@ local function play_recent_params(room_id, owner_id, station)
 end
 
 --------------------------------------------------------------------------------
+-- Name Resolution (rooms, sources, stations by name instead of numeric IDs)
+--------------------------------------------------------------------------------
+
+local NUMBER_WORDS = {
+    zero = "0", one = "1", two = "2", three = "3", four = "4", five = "5",
+    six = "6", seven = "7", eight = "8", nine = "9", ten = "10",
+}
+
+--- Normalize a name for matching: lowercase, number words to digits, and drop
+-- punctuation/spaces ("Hit's One" -> "hits1", "SiriusXM Hits 1" -> "siriusxmhits1")
+local function norm(s)
+    s = string.lower(tostring(s or ""))
+    s = s:gsub("%a+", function(w) return NUMBER_WORDS[w] or w end)
+    return (s:gsub("[^%w]", ""))
+end
+
+--- Match a name against candidates. A single exact (normalized) match wins;
+-- otherwise a single partial match (either name contains the other).
+-- @return item|nil, table candidates (the ambiguous matches, possibly empty)
+local function match_name(query, items, name_of)
+    local q = norm(query)
+    if q == "" then return nil, {} end
+    local exact, partial = {}, {}
+    for _, it in ipairs(items) do
+        local n = norm(name_of(it))
+        if n ~= "" then
+            if n == q then
+                exact[#exact + 1] = it
+            elseif n:find(q, 1, true) or q:find(n, 1, true) then
+                partial[#partial + 1] = it
+            end
+        end
+    end
+    if #exact == 1 then return exact[1], exact end
+    if #exact > 1 then return nil, exact end
+    if #partial == 1 then return partial[1], partial end
+    return nil, partial
+end
+
+local function name_list(items, fmt, limit)
+    local out = {}
+    for i, it in ipairs(items) do
+        if limit and i > limit then out[#out + 1] = "..."; break end
+        out[#out + 1] = fmt(it)
+    end
+    return table.concat(out, ", ")
+end
+
+--- Resolve a media room by name
+local function resolve_room(name)
+    local items = {}
+    for _, rid in ipairs(c4_home.list_media_rooms()) do
+        local r = c4_home.get_room(rid)
+        if r then items[#items + 1] = r end
+    end
+    local r, cands = match_name(name, items, function(x) return x.name end)
+    if r then return r.id end
+    local fmt = function(x) return x.name .. " (" .. x.id .. ")" end
+    if #cands > 1 then
+        return nil, "Room '" .. tostring(name) .. "' is ambiguous. Matches: " .. name_list(cands, fmt)
+    end
+    return nil, "Room '" .. tostring(name) .. "' was not found. Media rooms: " .. name_list(items, fmt)
+end
+
+--- Resolve a source by name within a room (or within a given source list)
+local function resolve_source(room_id, name, items)
+    items = items or c4_home.get_room_sources(room_id)
+    local s, cands = match_name(name, items, function(x) return x.name end)
+    if s then return s.id end
+    local fmt = function(x) return x.name .. " (" .. x.id .. ")" end
+    if #cands > 1 then
+        return nil, "Source '" .. tostring(name) .. "' is ambiguous. Matches: " .. name_list(cands, fmt)
+    end
+    return nil, "Source '" .. tostring(name) .. "' is not available here. Available: " .. name_list(items, fmt)
+end
+
+--- Resolve a saved station/favorite by name across the room's streaming sources
+local function resolve_station(room_id, name, service)
+    local service_id
+    if service ~= nil and service ~= "" then
+        local err
+        service_id, err = resolve_source(room_id, service)
+        if not service_id then return nil, err end
+    end
+    local items = {}
+    for _, src in ipairs(c4_home.get_room_sources(room_id)) do
+        local dev = c4_home.get_device(src.id)
+        if dev and dev.c4i == "media_service.c4i" and (not service_id or service_id == src.id) then
+            for _, st in ipairs(get_device_stations(src.id)) do
+                items[#items + 1] = { mediaid = st.mediaid, name = st.name, source_id = src.id, source_name = src.name }
+            end
+        end
+    end
+    local st, cands = match_name(name, items, function(x) return x.name end)
+    if st then return st.mediaid end
+    if #cands > 1 then
+        -- Same name on several services: prefer the service already playing here
+        local playing = tonumber(C4:GetDeviceVariable(room_id, ROOM_VAR.PLAYING_AUDIO_DEVICE)) or 0
+        local on_playing = {}
+        for _, c in ipairs(cands) do
+            if c.source_id == playing then on_playing[#on_playing + 1] = c end
+        end
+        if #on_playing == 1 then return on_playing[1].mediaid end
+        return nil, "Station '" .. tostring(name) .. "' is ambiguous. Matches: "
+            .. name_list(cands, function(c) return c.name .. " (" .. c.source_name .. ", mediaid " .. c.mediaid .. ")" end, 10)
+            .. ". Add params.service or use mediaid."
+    end
+    return nil, "Station '" .. tostring(name) .. "' was not found in this room's saved stations/favorites."
+        .. " Use get_media with source_id to list a service's stations."
+end
+
+--- Find the other room that is currently playing a named service
+local function resolve_service_room(room_id, service)
+    local matches, playing = {}, {}
+    for _, rid in ipairs(c4_home.list_media_rooms()) do
+        if rid ~= room_id and C4:GetDeviceVariable(rid, ROOM_VAR.POWER_STATE) == "1" then
+            local dev_id = tonumber(C4:GetDeviceVariable(rid, ROOM_VAR.PLAYING_AUDIO_DEVICE)) or 0
+            if dev_id == 0 then
+                dev_id = tonumber(C4:GetDeviceVariable(rid, ROOM_VAR.CURRENT_SELECTED_DEVICE)) or 0
+            end
+            local dev = dev_id ~= 0 and c4_home.get_device(dev_id) or nil
+            local r = c4_home.get_room(rid)
+            if dev and r then
+                local entry = { room_id = rid, room_name = r.name, dev_name = dev.name or "" }
+                playing[#playing + 1] = entry
+                if match_name(service, { entry }, function(x) return x.dev_name end) then
+                    matches[#matches + 1] = entry
+                end
+            end
+        end
+    end
+    if #matches == 1 then return matches[1].room_id end
+    local fmt = function(x) return x.room_name .. " (" .. x.room_id .. ", " .. x.dev_name .. ")" end
+    if #matches > 1 then
+        return nil, "Several rooms are playing '" .. tostring(service) .. "': " .. name_list(matches, fmt)
+            .. ". Use source_room or source_room_id."
+    end
+    if #playing == 0 then
+        return nil, "No other room is playing '" .. tostring(service) .. "' (no other rooms are playing anything)"
+    end
+    return nil, "No other room is playing '" .. tostring(service) .. "'. Playing now: " .. name_list(playing, fmt)
+end
+
+--- Turn name-based params into the numeric params dispatch_action expects.
+-- Also accepts a name passed in an ID field (e.g. device_id = "Netflix").
+local function resolve_action_params(room_id, action, params)
+    local p = {}
+    for k, v in pairs(params or {}) do p[k] = v end
+    if action == "select_source" then
+        if p.device_id ~= nil and not tonumber(p.device_id) then p.source, p.device_id = p.device_id, nil end
+        if p.device_id == nil and p.source ~= nil then
+            local id, err = resolve_source(room_id, p.source)
+            if not id then return nil, err end
+            p.device_id = id
+        end
+    elseif action == "select_station" then
+        if p.mediaid ~= nil and not tonumber(p.mediaid) then p.station, p.mediaid = p.mediaid, nil end
+        if p.mediaid == nil and p.station ~= nil then
+            local id, err = resolve_station(room_id, p.station, p.service)
+            if not id then return nil, err end
+            p.mediaid = id
+        end
+    elseif action == "join_session" then
+        if p.source_room_id ~= nil and not tonumber(p.source_room_id) then
+            p.source_room, p.source_room_id = p.source_room_id, nil
+        end
+        if p.source_room_id == nil then
+            if p.source_room ~= nil then
+                local id, err = resolve_room(p.source_room)
+                if not id then return nil, err end
+                p.source_room_id = id
+            elseif p.source_service ~= nil then
+                local id, err = resolve_service_room(room_id, p.source_service)
+                if not id then return nil, err end
+                p.source_room_id = id
+            end
+        end
+    end
+    return p
+end
+
+-- Room variables update a few seconds after a source/station change
+local SETTLE_NOTE = " Note: now_playing can show the previous song for several seconds."
+
+--- Reply text for select_station, naming the station and service
+local function station_reply(mediaid, owner_id, station)
+    if station then
+        local dev = c4_home.get_device(owner_id)
+        local svc = (dev and dev.name) or tostring(owner_id)
+        return "station selected: " .. station.name .. " on " .. svc .. " (mediaid " .. mediaid .. ")." .. SETTLE_NOTE
+    end
+    return "station selected (mediaid " .. mediaid .. ", not one of this room's saved stations)." .. SETTLE_NOTE
+end
+
+--------------------------------------------------------------------------------
 -- Room Media Status Builder
 --------------------------------------------------------------------------------
 
@@ -448,7 +643,7 @@ local function dispatch_action(room_id, action, params, send_fn)
             end
             if owner_id and (method == "recent" or uses_play_recent(owner_id)) then
                 send_fn(owner_id, "PLAY_RECENT", play_recent_params(room_id, owner_id, station))
-                return "station selected (mediaid " .. mediaid .. ", " .. station.name .. ")"
+                return station_reply(mediaid, owner_id, station)
             end
         end
         send_fn(room_id, "SELECT_AUDIO_MEDIA", {
@@ -456,7 +651,7 @@ local function dispatch_action(room_id, action, params, send_fn)
             type = "BROADCAST_AUDIO",
             mediaid = mediaid,
         })
-        return "station selected (mediaid " .. mediaid .. ")"
+        return station_reply(mediaid, find_station_owner(room_id, mediaid))
     end
 
     -- volume_up / volume_down
@@ -495,7 +690,11 @@ local function dispatch_action(room_id, action, params, send_fn)
         else
             send_fn(room_id, "SELECT_AUDIO_DEVICE", { deviceid = device_id })
         end
-        return "source selected"
+        local src_name = tostring(device_id)
+        for _, s in ipairs(c4_home.get_room_sources(room_id)) do
+            if s.id == device_id then src_name = s.name end
+        end
+        return "source selected: " .. src_name .. " (" .. device_id .. ")." .. SETTLE_NOTE
     end
 
     -- join_session
@@ -562,6 +761,8 @@ function M.register_media_tools(mcp_server)
             type = "object",
             properties = {
                 room_id = { type = "number", description = "Room ID. Omit to get all media-capable rooms." },
+                room = { type = "string", description = "Optional: room name (e.g. \"Office\"), instead of room_id." },
+                source = { type = "string", description = "Optional: source name (e.g. \"SiriusXM\"), instead of source_id." },
                 source_id = { type = "number", description = "Optional: list stations/favorites for this source device ID only (e.g. the SiriusXM source id from available_sources)." },
                 include_stations = { type = "boolean", description = "Optional: list stations/favorites for every streaming source. Can be large; prefer source_id." },
             },
@@ -578,10 +779,19 @@ function M.register_media_tools(mcp_server)
         -- Fetch session map once for all rooms
         local session_map = fetch_session_map()
 
-        if args.room_id ~= nil then
-            local room_id = tonumber(args.room_id)
+        local room_arg = args.room_id
+        if room_arg == nil then room_arg = args.room end
+        if room_arg ~= nil then
+            local room_id = tonumber(room_arg)
             if not room_id then
-                return { content = {{ type = "text", text = "Error: room_id must be a number" }}, isError = true }
+                if type(room_arg) ~= "string" then
+                    return { content = {{ type = "text", text = "Error: room_id must be a number" }}, isError = true }
+                end
+                local rerr
+                room_id, rerr = resolve_room(room_arg)
+                if not room_id then
+                    return { content = {{ type = "text", text = "Error: " .. rerr }}, isError = true }
+                end
             end
             if not c4_home.is_media_room(room_id) then
                 local room = c4_home.get_room(room_id)
@@ -589,6 +799,13 @@ function M.register_media_tools(mcp_server)
                     return { content = {{ type = "text", text = "Error: Room " .. room_id .. " not found" }}, isError = true }
                 end
                 return { content = {{ type = "text", text = "Error: Room " .. room.name .. " (" .. room_id .. ") is not media-capable" }}, isError = true }
+            end
+            if not opts.source_id and args.source ~= nil then
+                local sid, serr = resolve_source(room_id, args.source)
+                if not sid then
+                    return { content = {{ type = "text", text = "Error: " .. serr }}, isError = true }
+                end
+                opts.source_id = sid
             end
             if opts.source_id and not c4_home.is_room_source(room_id, opts.source_id) then
                 local names = {}
@@ -606,6 +823,19 @@ function M.register_media_tools(mcp_server)
 
         -- No room_id: return all media-capable rooms
         local media_rooms = c4_home.list_media_rooms()
+        if not opts.source_id and args.source ~= nil then
+            local all_sources, seen = {}, {}
+            for _, rid in ipairs(media_rooms) do
+                for _, s in ipairs(c4_home.get_room_sources(rid)) do
+                    if not seen[s.id] then seen[s.id] = true; all_sources[#all_sources + 1] = s end
+                end
+            end
+            local sid, serr = resolve_source(nil, args.source, all_sources)
+            if not sid then
+                return { content = {{ type = "text", text = "Error: " .. serr }}, isError = true }
+            end
+            opts.source_id = sid
+        end
         local result = {}
         for _, room_id in ipairs(media_rooms) do
             local status = build_room_media_status(room_id, session_map, opts)
@@ -622,7 +852,8 @@ function M.register_media_tools(mcp_server)
         inputSchema = {
             type = "object",
             properties = {
-                room_id = { description = "Target room ID (number), or \"all\" for all media-capable rooms" },
+                room_id = { description = "Target room ID (number), or \"all\" for all media-capable rooms. You can pass room (name) instead." },
+                room = { type = "string", description = "Target room name (e.g. \"Office\"), instead of room_id." },
                 action = {
                     type = "string",
                     enum = {"play", "pause", "play_pause", "stop", "skip_fwd", "skip_rev", "set_volume", "volume_up", "volume_down", "mute", "unmute", "mute_toggle", "room_off", "select_source", "join_session", "set_channel", "channel_up", "channel_down", "select_station", "thumbs_up", "thumbs_down"},
@@ -630,10 +861,10 @@ function M.register_media_tools(mcp_server)
                 },
                 params = {
                     type = "object",
-                    description = "Action parameters. set_volume: {level: 0-100}. volume_up/down: {step: 1-20, default 5}. select_source: {device_id: N}. join_session: {source_room_id: N}. set_channel: {channel: N}. select_station: {mediaid: N} (get mediaid values from get_media with source_id).",
+                    description = "Action parameters. set_volume: {level: 0-100}. volume_up/down: {step: 1-20, default 5}. select_source: {device_id: N}. join_session: {source_room_id: N}. set_channel: {channel: N}. select_station: {mediaid: N, method: optional auto|recent|media; auto plays SiriusXM via its driver, others via the room} (get mediaid values from get_media with source_id). Names instead of IDs also work: select_source: {source: \"Netflix\"}. select_station: {station: \"Hits 1\", service: optional \"SiriusXM\"}. join_session: {source_room: \"Office\"} or {source_service: \"Pandora\"} (joins the room currently playing that service).",
                 },
             },
-            required = {"room_id", "action"},
+            required = {"action"},
         },
     }, function(args)
         -- Write Control (Allowlist / Blocklist) covers devices only, not rooms:
@@ -647,7 +878,7 @@ function M.register_media_tools(mcp_server)
         end
 
         -- room_id = "all": dispatch to all media-capable rooms
-        if args.room_id == "all" then
+        if args.room_id == "all" or args.room == "all" then
             -- Reject actions that require per-room device/session context.
             -- set_channel is allowed (same channel to all rooms is reasonable).
             if args.action == "select_source" or args.action == "join_session" or args.action == "select_station"
@@ -675,7 +906,16 @@ function M.register_media_tools(mcp_server)
         -- Single room
         local room_id = tonumber(args.room_id)
         if not room_id then
-            return { content = {{ type = "text", text = "Error: room_id must be a number or \"all\"" }}, isError = true }
+            local room_arg = args.room_id
+            if room_arg == nil then room_arg = args.room end
+            if type(room_arg) ~= "string" or room_arg == "" then
+                return { content = {{ type = "text", text = "Error: room_id (number), room (name) or \"all\" is required" }}, isError = true }
+            end
+            local rerr
+            room_id, rerr = resolve_room(room_arg)
+            if not room_id then
+                return { content = {{ type = "text", text = "Error: " .. rerr }}, isError = true }
+            end
         end
         if not c4_home.is_media_room(room_id) then
             local room = c4_home.get_room(room_id)
@@ -685,7 +925,12 @@ function M.register_media_tools(mcp_server)
             return { content = {{ type = "text", text = "Error: Room " .. room.name .. " (" .. room_id .. ") is not media-capable" }}, isError = true }
         end
 
-        local msg, err = dispatch_action(room_id, args.action, args.params, send_fn)
+        local params, perr = resolve_action_params(room_id, args.action, args.params)
+        if not params then
+            return { content = {{ type = "text", text = "Error: " .. perr }}, isError = true }
+        end
+
+        local msg, err = dispatch_action(room_id, args.action, params, send_fn)
         if not msg then
             return { content = {{ type = "text", text = "Error: " .. err }}, isError = true }
         end

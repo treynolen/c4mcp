@@ -258,7 +258,7 @@ sudo update-ca-certificates</pre>
   <dd>List devices with live state. Supports filtering by <code>device_id</code> (single device), <code>room_id</code>, or <code>device_type</code>. Use <code>state_fields</code> to limit which state fields are returned. Always includes <code>controls.actions</code> showing available commands for each device.</dd>
 
   <dt><code>get_media</code></dt>
-  <dd>Media status for one room or all media rooms: power, selected source, volume, now playing, session (joined rooms) and available sources. Choose the room with <code>room_id</code> or <code>room</code> (name). Streaming sources show a <code>station_count</code>; pass <code>source_id</code> or <code>source</code> (name) to list one service's saved stations, or <code>include_stations: true</code> to list all of them.</dd>
+  <dd>Media status for one room or all media rooms: power, selected source, volume, now playing, session (joined rooms) and available sources. Choose the room with <code>room_id</code> or <code>room</code> (name). Streaming sources show a <code>station_count</code>; pass <code>source_id</code> or <code>source</code> (name) to list one service's saved stations, or <code>include_stations: true</code> to list all of them. For video rooms, <code>playing_on</code> names the device the selection runs on and <code>video_path</code> lists the route.</dd>
 
   <dt><code>get_device_profiles</code></dt>
   <dd>Show current Device Profiles configuration and count of built-in profiles.</dd>
@@ -521,6 +521,11 @@ sudo update-ca-certificates</pre>
 <h2>Changelog</h2>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
+
+<h3>Version 10</h3>
+<ul>
+  <li><code>get_media</code> now shows which physical device a video selection runs on (<code>playing_on</code>, e.g. "Roku 1" when Disney Plus is routed through a Roku) and the full route (<code>video_path</code>). A <code>video_note</code> reminds the AI that Control4 only knows what was selected through it, not app changes made with the device's own remote.</li>
+</ul>
 
 <h3>Version 9</h3>
 <ul>

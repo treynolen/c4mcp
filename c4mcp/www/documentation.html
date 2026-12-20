@@ -479,7 +479,7 @@ sudo update-ca-certificates</pre>
 
 <h3>Devices not showing up</h3>
 <ul>
-  <li>Use <strong>Refresh Device Cache</strong> action after adding or removing devices in Composer Pro.</li>
+  <li>The list refreshes automatically about 5 seconds after devices or rooms are added, removed or renamed, or after Refresh Navigators. You can still run <strong>Refresh Device Cache</strong> to force it.</li>
   <li>The device cache is rebuilt automatically at driver startup.</li>
   <li>Only supported proxy types are exposed: light, thermostat, lock, blind, relay, sensor, security, camera, door station, and experience button (uibutton).</li>
   <li>Devices hidden from every room's navigator are left out while <strong>Respect Navigator Visibility</strong> is Yes. Show the device in a room's navigator in Composer Pro (then Refresh Device Cache), or set the property to No.</li>
@@ -521,6 +521,11 @@ sudo update-ca-certificates</pre>
 <h2>Changelog</h2>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
+
+<h3>Version 9</h3>
+<ul>
+  <li>The device and room list refreshes automatically about 5 seconds after rooms or devices are added, removed or renamed in Composer Pro, or after Refresh Navigators (which also picks up navigator visibility changes). No driver restart or Refresh Device Cache needed.</li>
+</ul>
 
 <h3>Version 8</h3>
 <ul>

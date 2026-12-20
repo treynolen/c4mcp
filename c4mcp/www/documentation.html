@@ -92,6 +92,9 @@
   <dt>Write Control Devices</dt>
   <dd>Device selection list for Allowlist/Blocklist mode.</dd>
 
+  <dt>Respect Navigator Visibility</dt>
+  <dd><strong>Yes</strong> (default): devices hidden from every room's navigator in Composer Pro are not listed by <code>get_devices</code> or <code>get_home</code> and cannot be controlled. A device shown in any room counts as visible. <strong>No</strong>: hidden devices are treated like any other device.</dd>
+
   <dt>Device Profiles</dt>
   <dd>JSON configuration for custom devices and thermostats. See <a href="#device-profiles">Device Profiles</a> section.</dd>
 </dl>
@@ -479,6 +482,7 @@ sudo update-ca-certificates</pre>
   <li>Use <strong>Refresh Device Cache</strong> action after adding or removing devices in Composer Pro.</li>
   <li>The device cache is rebuilt automatically at driver startup.</li>
   <li>Only supported proxy types are exposed: light, thermostat, lock, blind, relay, sensor, security, camera, door station, and experience button (uibutton).</li>
+  <li>Devices hidden from every room's navigator are left out while <strong>Respect Navigator Visibility</strong> is Yes. Show the device in a room's navigator in Composer Pro (then Refresh Device Cache), or set the property to No.</li>
 </ul>
 
 <h3>Custom device shows only "select" action</h3>
@@ -517,6 +521,11 @@ sudo update-ca-certificates</pre>
 <h2>Changelog</h2>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
+
+<h3>Version 8</h3>
+<ul>
+  <li>Respect navigator visibility: devices hidden from every room's navigator in Composer Pro are no longer listed by <code>get_devices</code> / <code>get_home</code> and can't be controlled (including through their parent driver). New property <strong>Respect Navigator Visibility</strong> (default Yes) turns this off.</li>
+</ul>
 
 <h3>Version 7</h3>
 <ul>

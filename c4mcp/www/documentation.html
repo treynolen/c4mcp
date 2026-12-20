@@ -254,6 +254,9 @@ sudo update-ca-certificates</pre>
   <dt><code>get_devices</code></dt>
   <dd>List devices with live state. Supports filtering by <code>device_id</code> (single device), <code>room_id</code>, or <code>device_type</code>. Use <code>state_fields</code> to limit which state fields are returned. Always includes <code>controls.actions</code> showing available commands for each device.</dd>
 
+  <dt><code>get_media</code></dt>
+  <dd>Media status for one room or all media rooms: power, selected source, volume, now playing, session (joined rooms) and available sources. Choose the room with <code>room_id</code> or <code>room</code> (name). Streaming sources show a <code>station_count</code>; pass <code>source_id</code> or <code>source</code> (name) to list one service's saved stations, or <code>include_stations: true</code> to list all of them.</dd>
+
   <dt><code>get_device_profiles</code></dt>
   <dd>Show current Device Profiles configuration and count of built-in profiles.</dd>
 
@@ -269,6 +272,9 @@ sudo update-ca-certificates</pre>
 
   <dt><code>control_devices</code></dt>
   <dd>Batch control. Accepts an array of <code>{device_id, action, params}</code> operations (max 20 per call). Returns per-device results with a summary.</dd>
+
+  <dt><code>control_media</code></dt>
+  <dd>Room-centric media control. Choose the room with <code>room_id</code>, <code>room</code> (name) or <code>"all"</code>. Actions: <code>play</code>, <code>pause</code>, <code>play_pause</code>, <code>stop</code>, <code>skip_fwd</code>, <code>skip_rev</code>, <code>set_volume</code>, <code>volume_up</code>, <code>volume_down</code>, <code>mute</code>, <code>unmute</code>, <code>mute_toggle</code>, <code>room_off</code>, <code>set_channel</code>, <code>channel_up</code>, <code>channel_down</code>, <code>select_source</code>, <code>select_station</code>, <code>join_session</code>, <code>thumbs_up</code>, <code>thumbs_down</code>. Names can be used instead of IDs: <code>select_source {source: "Netflix"}</code>, <code>select_station {station: "Hits 1", service: "SiriusXM"}</code>, <code>join_session {source_room: "Office"}</code> or <code>{source_service: "Pandora"}</code>. Replies name the station or source that was selected.</dd>
 
   <dt><code>set_device_profiles</code></dt>
   <dd>Write new Device Profiles JSON configuration.</dd>
@@ -507,6 +513,36 @@ sudo update-ca-certificates</pre>
 
 <p><code>SetTLSCertificate(cert_pem, key_pem)</code></p>
 <p>Import a custom TLS certificate. Both arguments accept PEM format or raw base64 (headers are added automatically). Call with no arguments for usage help.</p>
+
+<h2>Changelog</h2>
+
+<p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
+
+<h3>Version 7</h3>
+<ul>
+  <li>Documentation: added <code>get_media</code> and <code>control_media</code> to the tool reference, and this changelog.</li>
+</ul>
+
+<h3>Version 6</h3>
+<ul>
+  <li>Names instead of IDs: <code>room</code>, <code>source</code>, <code>station</code> (with optional <code>service</code>), <code>source_room</code> and <code>source_service</code>. Matching ignores case and punctuation, and number words match digits ("Hit's One" finds "SiriusXM Hits 1"). Ambiguous or unknown names return an error listing the options.</li>
+  <li><code>select_station</code> and <code>select_source</code> replies name the station/source and service, and note that now playing updates a few seconds after a change.</li>
+</ul>
+
+<h3>Version 5</h3>
+<ul>
+  <li>SiriusXM favorites are started through the SiriusXM driver (<code>PLAY_RECENT</code>, as the Control4 app does). Fixes app-only channels such as RockBar not tuning.</li>
+  <li>New <code>thumbs_up</code> / <code>thumbs_down</code> actions for streaming services that support ratings (verified with Pandora Premium).</li>
+</ul>
+
+<h3>Version 4</h3>
+<ul>
+  <li>Station favorites refresh with REFRESH_DEVICES and every 5 minutes (was 1 hour), so new favorites appear without a driver restart.</li>
+  <li><code>get_media</code> lists station counts by default; station lists are returned on request with <code>source_id</code> or <code>include_stations</code>. Much smaller replies for rooms with many favorites.</li>
+</ul>
+
+<h3>Version 3 and earlier</h3>
+<p>See the original project: <a href="https://github.com/oliverpell/c4mcp/releases">oliverpell/c4mcp releases</a>.</p>
 
 </body>
 </html>

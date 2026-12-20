@@ -525,9 +525,16 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 12</h3>
+<ul>
+  <li><code>get_scenes</code> now shows whether each tracking scene is <strong>active</strong>, worked out the way Control4 does: every tracked light must be on (for "On"), or at the scene's final level (for "At scene final level"), and at the scene color when color is tracked. Scenes that don't track their lights show no state.</li>
+  <li>Scenes show their <strong>toggle scene</strong>. Deactivating a scene now reports which toggle scene Control4 runs, or that no lights changed if the scene has none.</li>
+  <li>Corrects version 11's note: scene state <em>is</em> available for tracking scenes.</li>
+</ul>
+
 <h3>Version 11</h3>
 <ul>
-  <li>Lighting scenes: new <code>get_scenes</code> and <code>control_scene</code> tools for the Advanced Lighting agent. Scenes can be activated or deactivated by name (e.g. "Night Lights"), with the plain scene preferred over its "(Toggle)" variant. Rooms are shown from the lights each scene controls. Control4 does not report whether a non-tracking scene is active, so no on/off state is shown.</li>
+  <li>Lighting scenes: new <code>get_scenes</code> and <code>control_scene</code> tools for the Advanced Lighting agent. Scenes can be activated or deactivated by name (e.g. "Night Lights"), with the plain scene preferred over its "(Toggle)" variant. Rooms are shown from the lights each scene controls. (See version 12 for scene state.)</li>
 </ul>
 
 <h3>Version 10</h3>

@@ -276,6 +276,9 @@ sudo update-ca-certificates</pre>
   <dt><code>control_devices</code></dt>
   <dd>Batch control. Accepts an array of <code>{device_id, action, params}</code> operations (max 20 per call). Returns per-device results with a summary.</dd>
 
+  <dt><code>control_scene</code></dt>
+  <dd>Activate or deactivate an Advanced Lighting scene by <code>scene</code> (name) or <code>scene_id</code>. <code>get_scenes</code> (read) lists scenes, optionally filtered by <code>room</code>.</dd>
+
   <dt><code>control_media</code></dt>
   <dd>Room-centric media control. Choose the room with <code>room_id</code>, <code>room</code> (name) or <code>"all"</code>. Actions: <code>play</code>, <code>pause</code>, <code>play_pause</code>, <code>stop</code>, <code>skip_fwd</code>, <code>skip_rev</code>, <code>set_volume</code>, <code>volume_up</code>, <code>volume_down</code>, <code>mute</code>, <code>unmute</code>, <code>mute_toggle</code>, <code>room_off</code>, <code>set_channel</code>, <code>channel_up</code>, <code>channel_down</code>, <code>select_source</code>, <code>select_station</code>, <code>join_session</code>, <code>thumbs_up</code>, <code>thumbs_down</code>. Names can be used instead of IDs: <code>select_source {source: "Netflix"}</code>, <code>select_station {station: "Hits 1", service: "SiriusXM"}</code>, <code>join_session {source_room: "Office"}</code> or <code>{source_service: "Pandora"}</code>. Replies name the station or source that was selected.</dd>
 
@@ -521,6 +524,11 @@ sudo update-ca-certificates</pre>
 <h2>Changelog</h2>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
+
+<h3>Version 11</h3>
+<ul>
+  <li>Lighting scenes: new <code>get_scenes</code> and <code>control_scene</code> tools for the Advanced Lighting agent. Scenes can be activated or deactivated by name (e.g. "Night Lights"), with the plain scene preferred over its "(Toggle)" variant. Rooms are shown from the lights each scene controls. Control4 does not report whether a non-tracking scene is active, so no on/off state is shown.</li>
+</ul>
 
 <h3>Version 10</h3>
 <ul>

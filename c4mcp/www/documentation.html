@@ -525,6 +525,13 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 13</h3>
+<ul>
+  <li>Thermostats with separate <strong>heat and cool setpoints</strong> are now detected automatically and report both, in Celsius and Fahrenheit, even while off. Before, every thermostat without a Device Profile was treated as single-setpoint and showed 0.</li>
+  <li><code>set_setpoint</code> sends the matching heat or cool command. Without <code>setpoint_target</code> it follows the current Heat or Cool mode; in Auto or Off it asks which one.</li>
+  <li>The setpoint range is shown in the project's temperature scale, and temperature-only sensors no longer show a setpoint of 0.</li>
+</ul>
+
 <h3>Version 12</h3>
 <ul>
   <li><code>get_scenes</code> now shows whether each tracking scene is <strong>active</strong>, worked out the way Control4 does: every tracked light must be on (for "On"), or at the scene's final level (for "At scene final level"), and at the scene color when color is tracked. Scenes that don't track their lights show no state.</li>

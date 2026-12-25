@@ -581,6 +581,12 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 16</h3>
+<ul>
+  <li><strong>Alarm partitions</strong> are supported: read their state and arm them in the modes the panel offers. They start on the Block List. See <a href="#alarm">Alarm systems</a>.</li>
+  <li>New property <strong>Allow Disarming through MCP</strong> (default No). It also applies to the older security device type, which could be disarmed before if Write Control allowed it.</li>
+</ul>
+
 <h3>Version 15</h3>
 <ul>
   <li>Write Control Devices is replaced by two properties: <strong>Allow List</strong> (devices the AI can control) and <strong>Block List</strong> (devices it can't, including individual lights). Composer shows only the one for the current mode.</li>

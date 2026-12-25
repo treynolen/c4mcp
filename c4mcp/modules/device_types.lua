@@ -369,43 +369,67 @@ local function xml_unescape(s)
     return (s:gsub("&amp;", "&"))
 end
 
---- Open zones of a partition, read from the panel proxy's saved state
--- (<zone_info> entries of securitypanel.c4i, a sibling of the partitions).
--- That format is undocumented, so the result is only used when it agrees with
--- the partition's own OPEN_ZONE_COUNT. Names are returned as the owner typed them.
--- @return array of {id, name}, or nil when nothing is open or the zones aren't certain
-local function open_zones(dev, vars)
-    local count = tonumber(text_var(vars, "OPEN_ZONE_COUNT")) or 0
-    if count <= 0 or not dev.parent_id then return nil end
+-- Zones open right now, per partition: { [partition_id] = { [zone_id] = true } }.
+-- Built from the live events partitions send to navigators. The panel proxy also
+-- saves an <open> flag per zone, but it can be out of date (seen on a DSC Neo,
+-- where it kept naming a closed door), so only the names are read from there.
+local _live_zones = {}
+
+--- Record a zone opening or closing from an OnDataToUI system event
+-- @param data string Event XML
+-- @return boolean true if it was a partition's zone event
+function M.note_zone_event(data)
+    data = tostring(data or "")
+    local zone = data:match("<zone_state>(.-)</zone_state>")
+    local device_id = tonumber(data:match('name="iddevice"[^>]*>%s*(%d+)%s*<'))
+    if not zone or not device_id then return false end
+    local zone_id = tonumber(zone:match("<id>%s*(%d+)%s*</id>"))
+    local open = zone:match("<is_open>%s*(.-)%s*</is_open>")
+    if not zone_id or not open then return false end
+    _live_zones[device_id] = _live_zones[device_id] or {}
+    _live_zones[device_id][zone_id] = (is_true(open) or open == "1") or nil
+    return true
+end
+
+--- Zone names as the owner typed them, by zone ID, from the panel proxy's saved
+-- state (<zone_info> entries of securitypanel.c4i, a sibling of the partitions)
+local function zone_names(dev)
+    local names, panel_id = {}, nil
+    if not dev.parent_id then return names end
     local c4_home = require("modules.c4_home")
-    local panel_id
     for _, id in ipairs(c4_home.get_child_devices(dev.parent_id)) do
         local sibling = c4_home.get_device(id)
         if sibling and sibling.c4i == "securitypanel.c4i" then panel_id = id end
     end
-    if not panel_id then return nil end
+    if not panel_id then return names end
     local ok, xml = pcall(function() return C4:GetProjectItems() end)
-    if not ok or type(xml) ~= "string" then return nil end
+    if not ok or type(xml) ~= "string" then return names end
     local first = xml:find("<item><id>" .. panel_id .. "</id>", 1, true)
-    if not first then return nil end
+    if not first then return names end
     local next_item = xml:find("<item>", first + 1, true)
     local state = xml:sub(first, next_item and next_item - 1 or #xml):match("<state>(.-)</state>")
-    if not state then return nil end
-
-    local all, visible = {}, {}
-    for z in xml_unescape(state):gmatch("<zone_info>(.-)</zone_info>") do
-        local open = z:match("<open>%s*(.-)%s*</open>")
-        if is_true(open) or open == "1" then
-            local id = tonumber(z:match("<id>%s*(%d+)%s*</id>"))
-            local name = xml_unescape(z:match("<name>(.-)</name>") or ""):match("^%s*(.-)%s*$")
-            local zone = { id = id, name = name ~= "" and name or ("Zone " .. tostring(id)) }
-            all[#all + 1] = zone
-            if not is_true(z:match("<hide_from_ui>%s*(.-)%s*</hide_from_ui>")) then visible[#visible + 1] = zone end
-        end
+    for z in xml_unescape(state or ""):gmatch("<zone_info>(.-)</zone_info>") do
+        local id = tonumber(z:match("<id>%s*(%d+)%s*</id>"))
+        local name = xml_unescape(z:match("<name>(.-)</name>") or ""):match("^%s*(.-)%s*$")
+        if id and name ~= "" then names[id] = name end
     end
-    if #all == count then return all end
-    if #visible == count then return visible end
-    return nil
+    return names
+end
+
+--- Open zones of a partition, from its live events. They are only used when they
+-- account for every zone in the partition's own OPEN_ZONE_COUNT, because a zone that
+-- was already open when the driver started sends nothing until it changes.
+-- @return array of {id, name}, or nil when nothing is open or the zones aren't certain
+local function open_zones(dev, vars)
+    local count = tonumber(text_var(vars, "OPEN_ZONE_COUNT")) or 0
+    if count <= 0 then return nil end
+    local ids = {}
+    for id in pairs(_live_zones[dev.id] or {}) do ids[#ids + 1] = id end
+    if #ids ~= count then return nil end
+    table.sort(ids)
+    local names, zones = zone_names(dev), {}
+    for _, id in ipairs(ids) do zones[#zones + 1] = { id = id, name = names[id] or ("Zone " .. id) } end
+    return zones
 end
 
 local function arm_partition(device_id, dev, mode, args, send_cmd)

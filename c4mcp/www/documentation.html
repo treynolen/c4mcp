@@ -615,6 +615,12 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 23</h3>
+<ul>
+  <li><strong>Voice scenes:</strong> the AI can run voice scenes from Control4's Alexa Voice Scene driver, using their existing programming. You choose which ones in Composer, and none are allowed at first. See <a href="#voice-scenes">Voice scenes</a>.</li>
+  <li><code>get_scenes</code> can return only the lighting scenes that are active now (<code>active_only</code>), which small AI models read more reliably.</li>
+</ul>
+
 <h3>Version 22</h3>
 <ul>
   <li>Temperatures follow <strong>each thermostat's own scale</strong> (Celsius or Fahrenheit), or the project's if the thermostat has none. This applies to readings, the setpoint range, and changes made without naming a scale.</li>

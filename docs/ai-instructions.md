@@ -41,8 +41,15 @@ Music and video services: [SiriusXM, Pandora, Netflix, Roku, ...]
 ## Lighting scenes
 - For "movie time" or "goodnight", use `control_scene(scene="Movie")`, NOT individual lights. `get_scenes` lists them.
 - Prefer the plain scene over its "(Toggle)" version.
+- "Which scenes are on?": `get_scenes(active_only=true)`.
 - `active` is null when Control4 doesn't track that scene. Say it's unknown, not off.
 - To turn a scene off: `control_scene(scene="Movie", action="deactivate")`. Read the reply to see if any lights changed.
+
+## Routines (voice scenes)
+- Bedtime, nap time and similar routines are voice scenes: `control_voice_scene(scene="Bedtime", action="on")`, or `"off"`. `get_voice_scenes` lists the ones you may run.
+- Run one only when the user asks for it. It can change many things at once.
+- A button or indicator with the same name may only show status. Never press it to start the routine.
+- If it isn't allowed or isn't confirmed, say so. Don't try to imitate it with lights or other devices.
 
 ## Music, radio and TV
 - The services listed above, and any others, are NOT devices. They are sources in a room: use `get_media` and `control_media` with the room.

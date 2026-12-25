@@ -6,6 +6,7 @@ local c4_home = require("modules.c4_home")
 local control_mod = require("modules.control")
 local c4_media = require("modules.c4_media")
 local c4_scenes = require("modules.c4_scenes")
+local c4_voice = require("modules.c4_voice")
 local device_config = require("modules.device_config")
 require("modules.device_types")  -- load type handler registry
 local mcp_server_mod = require("modules.mcp_server")
@@ -50,6 +51,7 @@ local function build_mcp_server()
             "- Devices (lights, locks, thermostats, blinds, sensors): get_devices, then control_device. Always filter get_devices by name, device_type, room_id or device_id.",
             "- Alarm: get_devices with device_type security, and read partition_state. Buttons and scenarios are not the alarm. Arm or disarm only when the user clearly asks, bypass open zones only if they say so, and never ask for a code.",
             "- Lighting scenes (movie, goodnight): control_scene, not individual lights.",
+            "- Routines (voice scenes such as bedtime, nap time): get_voice_scenes, control_voice_scene. A button with the same name may only show status.",
             "- Music, radio, TV and streaming services are sources in a room, not devices: get_media and control_media with the room. Turn off with room_off.",
             "- To share a room's audio, use join_session: room is the one that starts hearing it, source_room is the one already playing.",
             "- Names work instead of IDs for rooms, sources, stations and scenes.",
@@ -62,6 +64,7 @@ local function build_mcp_server()
     control_mod.register_control_tools(_mcp)
     c4_media.register_media_tools(_mcp)
     c4_scenes.register_scene_tools(_mcp)
+    c4_voice.register_voice_tools(_mcp)
     return _mcp
 end
 
@@ -282,10 +285,20 @@ local function sync_default_blocklist(reset)
     end
 end
 
+--- Show the allowed voice scenes in Composer, and fill the two drop-downs
+local CHOOSE = "(choose a scene)"
+local function show_voice_scenes()
+    local text, add, remove = c4_voice.property_lists()
+    set_property("Allowed Voice Scenes", text)
+    pcall(C4.UpdatePropertyList, C4, "Add Voice Scene", table.concat({ CHOOSE, unpack(add) }, ","), CHOOSE)
+    pcall(C4.UpdatePropertyList, C4, "Remove Voice Scene", table.concat({ CHOOSE, unpack(remove) }, ","), CHOOSE)
+end
+
 local function refresh_devices()
     c4_home.refresh_cache()
     c4_media.clear_station_cache()
     sync_default_blocklist(false)
+    show_voice_scenes()
 end
 
 --------------------------------------------------------------------------------
@@ -347,6 +360,7 @@ function OnDriverLateInit()
     control_mod.set_allow_disarm(Properties["Allow Disarming through MCP"] == "Yes")
     c4_scenes.set_block_scenes((Properties["Block Scenes with Blocked Lights"] or "Yes") ~= "No")
     c4_home.set_respect_visibility((Properties["Respect Navigator Visibility"] or "Yes") ~= "No")
+    c4_voice.set_allowed(C4:PersistGetValue("voice_scenes_allowed"))
     migrate_write_lists()
     apply_write_lists()
     refresh_devices()
@@ -415,6 +429,18 @@ end
 
 ON_PROPERTY_CHANGED["Block List"] = function()
     apply_write_lists()
+end
+
+ON_PROPERTY_CHANGED["Add Voice Scene"] = function(value)
+    if value == CHOOSE or (value or "") == "" then return end
+    if c4_voice.allow_entry(value) then C4:PersistSetValue("voice_scenes_allowed", c4_voice.get_allowed()) end
+    show_voice_scenes()
+end
+
+ON_PROPERTY_CHANGED["Remove Voice Scene"] = function(value)
+    if value == CHOOSE or (value or "") == "" then return end
+    if c4_voice.remove_entry(value) then C4:PersistSetValue("voice_scenes_allowed", c4_voice.get_allowed()) end
+    show_voice_scenes()
 end
 
 ON_PROPERTY_CHANGED["Allow Disarming through MCP"] = function(value)

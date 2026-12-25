@@ -110,6 +110,22 @@
         <default>Yes</default>
       </property>
       <property>
+        <name>Allowed Voice Scenes</name>
+        <type>STRING</type>
+        <default>None</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Add Voice Scene</name>
+        <type>DYNAMIC_LIST</type>
+        <readonly>false</readonly>
+      </property>
+      <property>
+        <name>Remove Voice Scene</name>
+        <type>DYNAMIC_LIST</type>
+        <readonly>false</readonly>
+      </property>
+      <property>
         <name>Allow Disarming through MCP</name>
         <type>LIST</type>
         <items>

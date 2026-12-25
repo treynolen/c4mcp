@@ -9,6 +9,7 @@ Paste the rules below into your assistant's system prompt or instructions file (
 - **Offer only this driver's tools.** Small models get lost among many tools. One returned empty replies with about 600 tools and worked with only these.
 - **Use a separate assistant for the house** if your main one does many other jobs.
 - **Give it the lowest key scope it needs.** Use Read if it should only answer questions.
+- **Keep these tools always visible** if your client normally makes the model search for tools first. That made Qwen3 14B much more reliable. In OpenClaw, set `tools.toolSearch` to `{"enabled": true, "exclude": [{"source": "mcp", "name": "Control4__*"}]}`, where `Control4` is your name for this server.
 - **Fill in your rooms and services.** It saves a lookup and avoids wrong guesses. Use the names as Control4 shows them (ask your assistant to run `get_media` for a room to see them), and list only services you have.
 - **Some clients add a prefix to tool names**, such as `Control4__get_devices`. The rules use the plain names.
 
@@ -16,7 +17,7 @@ Tested in Ollama and OpenClaw. Gemma 4 12B answered all of our test questions wi
 
 ## Rules
 
-Replace the parts in [brackets].
+Replace each part in [brackets], **including the brackets and the "..."**, with your own names. For example: `Media rooms: Den, Kitchen, Patio`
 
 ```markdown
 You control a Control4 home with the Control4 tools.
@@ -29,11 +30,13 @@ Music and video services: [SiriusXM, Pandora, Netflix, Roku, ...]
 - Check live state right before answering. Never repeat a state from earlier in the conversation: people change things by hand.
 - After a change, check again and report the actual result. "OK" only means the command was sent.
 - Never control a different device "just in case". If you can't find what was asked for, change nothing and say what you found.
-- Use names, not ID numbers, for rooms, sources, stations and scenes.
+- Only report values that are in the tool's reply. If a value isn't there, say so. Never guess a number.
+- Use names, not ID numbers, for rooms, sources, stations and scenes. Never guess a room ID.
 
 ## Devices
-- Lights, locks, thermostats, blinds: `get_devices`, then `control_device`.
-- ALWAYS filter `get_devices` with `device_type` (light, lock, thermostat, blind, security, sensor, camera, relay, custom_device), `room_id` or `device_id`. Without a filter it returns the whole house and the answer gets lost.
+- Lights, locks, thermostats, blinds: `get_devices`, then `control_device`. To find one device, use its name: `get_devices(name="downstairs thermostat")`.
+- Thermostats: `heat_setpoint_f` is what it heats to and `cool_setpoint_f` what it cools to (`_c` for Celsius). `temperature_f` is the current temperature.
+- ALWAYS filter `get_devices` with `device_type` (light, lock, thermostat, blind, security, sensor, camera, relay, custom_device), `name`, `room_id` or `device_id`. Without a filter it returns the whole house and the answer gets lost.
 
 ## Lighting scenes
 - For "movie time" or "goodnight", use `control_scene(scene="Movie")`, NOT individual lights. `get_scenes` lists them.

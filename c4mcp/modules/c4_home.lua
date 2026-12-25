@@ -73,6 +73,42 @@ function M.normalize_device_type(value)
     return nil, "Unknown device_type '" .. tostring(value) .. "'. Use one of: " .. table.concat(DEVICE_TYPES, ", ") .. " (security is the alarm system)"
 end
 
+--- Does a device match a spoken name? Every word must be in its name, room or type.
+function M.matches_name(dev, query)
+    local function words(s)
+        local list = {}
+        for w in tostring(s or ""):lower():gsub("['\128-\255]", ""):gmatch("%w+") do
+            if w ~= "the" and w ~= "in" and w ~= "of" then list[#list + 1] = #w > 3 and w:gsub("s$", "") or w end
+        end
+        return list
+    end
+    local have = {}
+    for _, w in ipairs(words((dev.name or "") .. " " .. (dev.room_name or "") .. " " .. (dev.type or ""))) do have[w] = true end
+    local wanted = words(query)
+    for _, w in ipairs(wanted) do if not have[w] then return false end end
+    return #wanted > 0
+end
+
+--- Keep only the requested state fields. A client may not know the exact names, so
+-- "setpoint" also returns heat_setpoint_f and so on. If a requested field matches
+-- nothing, return everything: a value that is silently missing gets made up.
+function M.filter_state_fields(state, fields)
+    if type(fields) ~= "table" or #fields == 0 then return state end
+    local filtered = { controls = state.controls }
+    for _, field in ipairs(fields) do
+        local key, found = tostring(field):lower(), state[field] ~= nil
+        if found then
+            filtered[field] = state[field]
+        else
+            for name, value in pairs(state) do
+                if key ~= "" and name:find(key, 1, true) then filtered[name] = value; found = true end
+            end
+        end
+        if not found then return state end
+    end
+    return filtered
+end
+
 --- Find first child node with matching tag name
 local function find_child(node, tagName)
     if not node or not node.ChildNodes then return nil end
@@ -836,11 +872,12 @@ function M.register_read_tools(mcp_server)
 
     -- get_devices
     mcp_server:register_tool("get_devices", {
-        description = "Lights, locks, thermostats, blinds, sensors, alarm (security): state. Filter by device_type. Always filter by device_type, room_id or device_id (single device): without a filter this returns every device in the house, which is very long. For the alarm system use device_type \"security\". Always includes state with available actions in controls.actions — call this before control_device.",
+        description = "Lights, locks, thermostats, blinds, sensors, alarm (security): state. Filter by device_type. Always filter by name, device_type, room_id or device_id (single device): without a filter this returns every device in the house, which is very long. For the alarm system use device_type \"security\". Always includes state with available actions in controls.actions — call this before control_device.",
         inputSchema = {
             type = "object",
             properties = {
                 device_id = { type = "number", description = "Get a single device by ID" },
+                name = { type = "string", description = "Filter by device name, e.g. \"downstairs thermostat\" or \"office lamp\". Use this instead of guessing a room_id" },
                 room_id = { type = "number", description = "Filter by room ID" },
                 device_type = { type = "string", enum = DEVICE_TYPES, description = "Filter by device type. security = the alarm system (armed/disarmed state); custom_device = buttons and scenarios" },
                 state_fields = { type = "array", description = "Optional: only include these state fields (e.g. ['power', 'level']). Omit for all fields.", items = { type = "string" } },
@@ -850,16 +887,7 @@ function M.register_read_tools(mcp_server)
         -- Filter state to only requested fields (always keeps controls.actions)
         local function filter_state(state)
             if not state then return {} end
-            if not args.state_fields then return state end
-            local fields = args.state_fields
-            if #fields == 0 then return state end
-            local filtered = {}
-            for _, field in ipairs(fields) do
-                if state[field] ~= nil then filtered[field] = state[field] end
-            end
-            -- Always include controls (actions are essential for LLM)
-            if state.controls then filtered.controls = state.controls end
-            return filtered
+            return M.filter_state_fields(state, args.state_fields)
         end
 
         if args.device_id ~= nil then
@@ -890,6 +918,18 @@ function M.register_read_tools(mcp_server)
             end
         end
         local devices = M.list_devices({ room_id = args.room_id, device_type = device_type, active_only = true })
+        if args.name ~= nil and args.name ~= "" then
+            local matches, names = {}, {}
+            for _, dev in ipairs(devices) do
+                if M.matches_name(dev, args.name) then matches[#matches + 1] = dev end
+                names[#names + 1] = dev.name
+            end
+            if #matches == 0 then
+                return { content = {{ type = "text", text = "Error: No device matches the name '" .. tostring(args.name) .. "'. "
+                    .. (#names > 0 and "Names: " .. table.concat(names, ", ") or "No devices match the other filters") }}, isError = true }
+            end
+            devices = matches
+        end
         local vars_cache = {}
         for _, dev in ipairs(devices) do
             dev.state = filter_state(M.get_device_state(dev.id, vars_cache))

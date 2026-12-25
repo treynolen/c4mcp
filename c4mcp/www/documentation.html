@@ -312,7 +312,7 @@ sudo update-ca-certificates</pre>
   <dd>Home overview: room list, device count by type, number of lights currently on. The AI calls this first to orient itself.</dd>
 
   <dt><code>get_devices</code></dt>
-  <dd>List devices with live state. Supports filtering by <code>device_id</code> (single device), <code>room_id</code>, or <code>device_type</code>. Use <code>state_fields</code> to limit which state fields are returned. Always includes <code>controls.actions</code> showing available commands for each device.</dd>
+  <dd>List devices with live state. Supports filtering by <code>name</code>, <code>device_id</code> (single device), <code>room_id</code>, or <code>device_type</code>. Use <code>state_fields</code> to limit which state fields are returned; part of a field name is enough, and all fields are returned if one isn't recognized. Always includes <code>controls.actions</code> showing available commands for each device.</dd>
 
   <dt><code>get_media</code></dt>
   <dd>Media status for one room or all media rooms: power, selected source, volume, now playing, session (joined rooms) and available sources. Choose the room with <code>room_id</code> or <code>room</code> (name). Streaming sources show a <code>station_count</code>; pass <code>source_id</code> or <code>source</code> (name) to list one service's saved stations, or <code>include_stations: true</code> to list all of them. For video rooms, <code>playing_on</code> names the device the selection runs on and <code>video_path</code> lists the route.</dd>

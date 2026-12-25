@@ -47,14 +47,14 @@ local function build_mcp_server()
         -- Kept short: small local models have little room. The full rules are in docs/ai-instructions.md
         instructions = table.concat({
             "Control4 smart home.",
-            "- Devices (lights, locks, thermostats, blinds, sensors): get_devices, then control_device. Always filter get_devices by device_type, room_id or device_id.",
+            "- Devices (lights, locks, thermostats, blinds, sensors): get_devices, then control_device. Always filter get_devices by name, device_type, room_id or device_id.",
             "- Alarm: get_devices with device_type security, and read partition_state. Buttons and scenarios are not the alarm. Arm or disarm only when the user clearly asks, bypass open zones only if they say so, and never ask for a code.",
             "- Lighting scenes (movie, goodnight): control_scene, not individual lights.",
             "- Music, radio, TV and streaming services are sources in a room, not devices: get_media and control_media with the room. Turn off with room_off.",
             "- To share a room's audio, use join_session: room is the one that starts hearing it, source_room is the one already playing.",
             "- Names work instead of IDs for rooms, sources, stations and scenes.",
             "- Check live state before answering and again after a change. OK only means the command was sent.",
-            "- If something isn't found, change nothing and say so.",
+            "- If something isn't found or isn't in the reply, say so. Never make up a value, and change nothing.",
         }, "\n"),
     })
     c4_home.register_read_tools(_mcp)

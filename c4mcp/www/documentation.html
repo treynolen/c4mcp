@@ -585,6 +585,12 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 20</h3>
+<ul>
+  <li>Better guidance for AI assistants, especially small ones: clearer tool descriptions, and built-in instructions that cover scenes and the alarm. A <a href="https://github.com/treynolen/c4mcp/blob/master/docs/ai-instructions.md">full instructions template</a> is available for local models.</li>
+  <li>Documentation: where to set an alarm partition's Default User Code, and why Allow Remote Disarming doesn't limit the AI.</li>
+</ul>
+
 <h3>Version 19</h3>
 <ul>
   <li>Arming and disarming now use the <strong>default user code</strong> stored for the partition, as Composer programming does. Before, panels that need a code ignored the AI's disarm command. The AI still never sees or sends the code.</li>

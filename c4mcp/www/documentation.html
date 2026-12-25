@@ -585,6 +585,12 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 22</h3>
+<ul>
+  <li>Temperatures follow <strong>each thermostat's own scale</strong> (Celsius or Fahrenheit), or the project's if the thermostat has none. This applies to readings, the setpoint range, and changes made without naming a scale.</li>
+  <li>Readings are returned in that scale only. Earlier versions returned both, so a client that reads <code>temperature_c</code> from a Fahrenheit thermostat needs to use <code>temperature_f</code>. Room temperatures in <code>get_home</code> work the same way.</li>
+</ul>
+
 <h3>Version 21</h3>
 <ul>
   <li><code>get_devices</code> can find devices by <strong>name</strong>, such as "downstairs thermostat". If nothing matches, it lists the names.</li>

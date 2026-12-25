@@ -360,6 +360,50 @@ end
 
 local function is_true(v) return v == true or tostring(v):lower() == "true" end
 
+local function xml_unescape(s)
+    s = s:gsub("&lt;", "<"):gsub("&gt;", ">"):gsub("&quot;", "\""):gsub("&apos;", "'")
+    return (s:gsub("&amp;", "&"))
+end
+
+--- Open zones of a partition, read from the panel proxy's saved state
+-- (<zone_info> entries of securitypanel.c4i, a sibling of the partitions).
+-- That format is undocumented, so the result is only used when it agrees with
+-- the partition's own OPEN_ZONE_COUNT. Names are returned as the owner typed them.
+-- @return array of {id, name}, or nil when nothing is open or the zones aren't certain
+local function open_zones(dev, vars)
+    local count = tonumber(text_var(vars, "OPEN_ZONE_COUNT")) or 0
+    if count <= 0 or not dev.parent_id then return nil end
+    local c4_home = require("modules.c4_home")
+    local panel_id
+    for _, id in ipairs(c4_home.get_child_devices(dev.parent_id)) do
+        local sibling = c4_home.get_device(id)
+        if sibling and sibling.c4i == "securitypanel.c4i" then panel_id = id end
+    end
+    if not panel_id then return nil end
+    local ok, xml = pcall(function() return C4:GetProjectItems() end)
+    if not ok or type(xml) ~= "string" then return nil end
+    local first = xml:find("<item><id>" .. panel_id .. "</id>", 1, true)
+    if not first then return nil end
+    local next_item = xml:find("<item>", first + 1, true)
+    local state = xml:sub(first, next_item and next_item - 1 or #xml):match("<state>(.-)</state>")
+    if not state then return nil end
+
+    local all, visible = {}, {}
+    for z in xml_unescape(state):gmatch("<zone_info>(.-)</zone_info>") do
+        local open = z:match("<open>%s*(.-)%s*</open>")
+        if is_true(open) or open == "1" then
+            local id = tonumber(z:match("<id>%s*(%d+)%s*</id>"))
+            local name = xml_unescape(z:match("<name>(.-)</name>") or ""):match("^%s*(.-)%s*$")
+            local zone = { id = id, name = name ~= "" and name or ("Zone " .. tostring(id)) }
+            all[#all + 1] = zone
+            if not is_true(z:match("<hide_from_ui>%s*(.-)%s*</hide_from_ui>")) then visible[#visible + 1] = zone end
+        end
+    end
+    if #all == count then return all end
+    if #visible == count then return visible end
+    return nil
+end
+
 local function arm_partition(device_id, dev, mode, args, send_cmd)
     local modes = arm_modes(dev)
     if #modes == 0 then return nil, "This partition doesn't list any arm modes" end
@@ -375,8 +419,10 @@ local function arm_partition(device_id, dev, mode, args, send_cmd)
     local params = { ArmType = arm_type, UserCode = "" }
     if state == "DISARMED_NOT_READY" then
         if not is_true(args.bypass_open_zones) then
+            local names = {}
+            for _, z in ipairs(open_zones(dev, vars) or {}) do names[#names + 1] = z.name end
             return nil, "Not armed: the partition is not ready (" .. (text_var(vars, "OPEN_ZONE_COUNT") or "unknown number of")
-                .. " open zone(s)). Close them, or if the user explicitly asks to bypass them, repeat with bypass_open_zones true"
+                .. " open zone(s)" .. (#names > 0 and ": " .. table.concat(names, ", ") or "") .. "). Close them, or if the user explicitly asks to bypass them, repeat with bypass_open_zones true"
         end
         params.Bypass = "true"
     elseif state ~= "DISARMED_READY" then
@@ -444,7 +490,13 @@ M.register("security", {
             } }
         end
         if can_disarm then actions.disarm = NO_PARAMS end
+        local zones = open_zones(dev, vars)
+        local unnamed = not zones and (tonumber(text_var(vars, "OPEN_ZONE_COUNT")) or 0) > 0
+        local last_tripped = unnamed and text_var(vars, "LAST_ZONE_FAULTED") or nil
         return {
+            open_zones = zones,
+            last_zone_tripped = last_tripped,
+            open_zones_note = last_tripped and "The open zones could not be identified. last_zone_tripped may already be closed" or nil,
             partition_state = state or "UNKNOWN",
             armed_type = text_var(vars, "ARMED_TYPE"),
             in_alarm = state == "ALARM" or text_var(vars, "ALARM_STATE") == "1",

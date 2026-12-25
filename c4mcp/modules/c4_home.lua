@@ -834,6 +834,7 @@ function M.register_read_tools(mcp_server)
                             elseif v.name == "TEMPERATURE_F" then room.temperature_f = tonumber(v.value)
                             end
                         end
+                        device_types.keep_scale(room, device_types.device_scale(temp_vars))
                     end
                 end
 

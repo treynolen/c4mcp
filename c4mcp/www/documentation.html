@@ -307,7 +307,7 @@ sudo update-ca-certificates</pre>
 
 <ul>
   <li><strong>Partitions start blocked.</strong> In Blocklist mode they are added to the Block List, like locks. The AI can still read their state. To allow arming, untick the partition in the Block List (or tick it in the Allow List).</li>
-  <li><strong>Open zones.</strong> The AI can say which zones are open, by the names set in Control4. If the partition isn't ready, arming is refused and the open zones are named, unless the request says to bypass them. If the panel doesn't provide a zone list that matches its open zone count, the AI gets the count and the last zone tripped, which may already be closed.</li>
+  <li><strong>Open zones.</strong> The AI can say which zones are open, by the names set in Control4. If the partition isn't ready, arming is refused and the open zones are named, unless the request says to bypass them. The driver follows zones as they open and close, so it can't name a zone that was already open when the driver started or was updated until that zone changes. Until then the AI gets the count and the last zone tripped, which may already be closed. On some panels, motion sensors count as open zones while someone is moving.</li>
   <li><strong>Already armed.</strong> A partition must be disarmed before it can be armed in another mode.</li>
   <li><strong>Codes.</strong> The AI never asks for or sends a user code. Commands are sent the way Composer programming sends them, so the panel driver uses the default user code stored for the partition, if there is one. A panel that needs a code won't arm or disarm this way unless that code is set. To set it, select the partition under the alarm driver in Composer Pro and enter <strong>Default User Code</strong> in its Properties.</li>
 </ul>
@@ -614,6 +614,11 @@ sudo update-ca-certificates</pre>
 <h2>Changelog</h2>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
+
+<h3>Version 24</h3>
+<ul>
+  <li><strong>Fixed: the wrong open zone could be named.</strong> Versions 18 to 23 read open zones from a list that some panels don't keep up to date, so the AI could name a door that was closed. The driver now follows the panel's live updates instead. The open zone count, the partition state and refusing to arm were not affected.</li>
+</ul>
 
 <h3>Version 23</h3>
 <ul>

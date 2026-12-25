@@ -8,7 +8,7 @@ local c4_media = require("modules.c4_media")
 local c4_scenes = require("modules.c4_scenes")
 local c4_voice = require("modules.c4_voice")
 local device_config = require("modules.device_config")
-require("modules.device_types")  -- load type handler registry
+local device_types = require("modules.device_types")  -- load type handler registry
 local mcp_server_mod = require("modules.mcp_server")
 local auth_mod = require("modules.auth")
 local random_mod = require("modules.random")
@@ -294,8 +294,21 @@ local function show_voice_scenes()
     pcall(C4.UpdatePropertyList, C4, "Remove Voice Scene", table.concat({ CHOOSE, unpack(remove) }, ","), CHOOSE)
 end
 
+--- Listen for each alarm partition's live updates, which say which zones are open
+local _alarm_events = {}
+local function register_alarm_events()
+    local event = (C4SystemEvents or {}).OnDataToUI
+    if not event then return end
+    for _, dev in ipairs(c4_home.list_devices({ device_type = "security" }) or {}) do
+        if not _alarm_events[dev.id] then
+            _alarm_events[dev.id] = pcall(C4.RegisterSystemEvent, C4, event, dev.id) or nil
+        end
+    end
+end
+
 local function refresh_devices()
     c4_home.refresh_cache()
+    register_alarm_events()
     c4_media.clear_station_cache()
     sync_default_blocklist(false)
     show_voice_scenes()
@@ -338,6 +351,11 @@ local function register_project_events()
 end
 
 function OnSystemEvent(data)
+    -- Alarm updates arrive often and say nothing about the project
+    if tostring(data):find("OnDataToUI", 1, true) then
+        device_types.note_zone_event(data)
+        return
+    end
     schedule_refresh()
 end
 
@@ -387,6 +405,7 @@ end
 
 ON_PROPERTY_CHANGED["Respect Navigator Visibility"] = function(value)
     c4_home.set_respect_visibility((value or "Yes") ~= "No")
+    register_alarm_events()
 end
 
 ON_PROPERTY_CHANGED["Transport"] = function()

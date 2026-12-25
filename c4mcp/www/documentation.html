@@ -556,6 +556,13 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 15</h3>
+<ul>
+  <li>Write Control Devices is replaced by two properties: <strong>Allow List</strong> (devices the AI can control) and <strong>Block List</strong> (devices it can't, including individual lights). Composer shows only the one for the current mode.</li>
+  <li>Each list is kept when you change modes. Before, switching from Blocklist to Allowlist turned the blocked devices into the allowed ones.</li>
+  <li>Your existing list is carried over to the mode you were using.</li>
+</ul>
+
 <h3>Version 14</h3>
 <ul>
   <li>New property <strong>Block Scenes with Blocked Lights</strong> (default Yes). Before, a scene could change a light that Write Control blocks. <strong>Yes</strong> refuses such scenes and names the lights; <strong>No</strong> runs any scene. See <a href="#scenes-write-control">Scenes and blocked lights</a>.</li>

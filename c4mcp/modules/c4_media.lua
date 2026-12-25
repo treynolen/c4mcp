@@ -810,7 +810,7 @@ end
 function M.register_media_tools(mcp_server)
     -- get_media
     mcp_server:register_tool("get_media", {
-        description = "Get media/entertainment status for rooms. Returns what's playing, volume, available sources, and controls. Streaming sources with saved stations/favorites show a station_count; to list their stations (with the mediaid values needed for select_station), pass source_id for one source or include_stations=true for all. For video, playing_on names the physical device the selection runs on (e.g. which Roku) and video_path lists the full route; Control4 does not track app changes made with the device's own remote.",
+        description = "What's playing in each room (music, radio, TV), volume and sources. Services are not devices. Streaming sources with saved stations/favorites show a station_count; to list their stations (with the mediaid values needed for select_station), pass source_id for one source or include_stations=true for all. For video, playing_on names the physical device the selection runs on (e.g. which Roku) and video_path lists the full route; Control4 does not track app changes made with the device's own remote.",
         inputSchema = {
             type = "object",
             properties = {
@@ -902,7 +902,7 @@ function M.register_media_tools(mcp_server)
 
     -- control_media
     mcp_server:register_tool("control_media", {
-        description = "Control media playback and volume in a room. Actions: play, pause, play_pause, stop, skip_fwd, skip_rev, set_volume, volume_up, volume_down, mute, unmute, mute_toggle, room_off, select_source, join_session, set_channel, channel_up, channel_down, select_station, thumbs_up, thumbs_down (rate the current track on streaming services that support it, e.g. Pandora).",
+        description = "Music, radio, TV in a room: play, pause, volume, station, source, join rooms, room_off. Actions: play, pause, play_pause, stop, skip_fwd, skip_rev, set_volume, volume_up, volume_down, mute, unmute, mute_toggle, room_off, select_source, join_session, set_channel, channel_up, channel_down, select_station, thumbs_up, thumbs_down (rate the current track on streaming services that support it, e.g. Pandora).",
         inputSchema = {
             type = "object",
             properties = {

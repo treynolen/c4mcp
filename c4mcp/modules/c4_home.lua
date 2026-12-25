@@ -836,7 +836,7 @@ function M.register_read_tools(mcp_server)
 
     -- get_devices
     mcp_server:register_tool("get_devices", {
-        description = "Get devices with their current state. Always filter by device_type, room_id or device_id (single device): without a filter this returns every device in the house, which is very long. For the alarm system use device_type \"security\". Always includes state with available actions in controls.actions — call this before control_device.",
+        description = "Lights, locks, thermostats, blinds, sensors, alarm (security): state. Filter by device_type. Always filter by device_type, room_id or device_id (single device): without a filter this returns every device in the house, which is very long. For the alarm system use device_type \"security\". Always includes state with available actions in controls.actions — call this before control_device.",
         inputSchema = {
             type = "object",
             properties = {

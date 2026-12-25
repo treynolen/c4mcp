@@ -44,11 +44,18 @@ local function build_mcp_server()
     _mcp = mcp_server_mod.create_mcp_server({
         server_name = "c4mcp",
         server_version = C4:GetDriverConfigInfo("version") or "1.0.0",
-        instructions = "Control4 smart home MCP server. Use get_home to discover rooms and devices. "
-            .. "Use get_devices to read device state and available actions. Use control_device to control devices. "
-            .. "Use get_media to see what's playing in each room (now-playing, volume, available sources). "
-            .. "Use control_media to control media: play/pause/skip, volume, mute, select source, join another room's session, or turn off a room. "
-            .. "Media is room-centric — control rooms, not individual media devices.",
+        -- Kept short: small local models have little room. The full rules are in docs/ai-instructions.md
+        instructions = table.concat({
+            "Control4 smart home.",
+            "- Devices (lights, locks, thermostats, blinds, sensors): get_devices, then control_device. Always filter get_devices by device_type, room_id or device_id.",
+            "- Alarm: get_devices with device_type security, and read partition_state. Buttons and scenarios are not the alarm. Arm or disarm only when the user clearly asks, bypass open zones only if they say so, and never ask for a code.",
+            "- Lighting scenes (movie, goodnight): control_scene, not individual lights.",
+            "- Music, radio, TV and streaming services are sources in a room, not devices: get_media and control_media with the room. Turn off with room_off.",
+            "- To share a room's audio, use join_session: room is the one that starts hearing it, source_room is the one already playing.",
+            "- Names work instead of IDs for rooms, sources, stations and scenes.",
+            "- Check live state before answering and again after a change. OK only means the command was sent.",
+            "- If something isn't found, change nothing and say so.",
+        }, "\n"),
     })
     c4_home.register_read_tools(_mcp)
     c4_home.register_resources(_mcp)

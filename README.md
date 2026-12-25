@@ -30,7 +30,7 @@ A Control4 DriverWorks driver that exposes your smart home via the [Model Contex
 | **Smaller AI models** | Shorter replies, lookup by name, clearer tool descriptions, and an [instructions template](docs/ai-instructions.md) tested with local models |
 | **Upkeep** | The device list refreshes by itself after changes in Composer |
 
-Tested mainly on one home controller running OS 4.3.0. On OS 3.4.3, only reading device states has been tested so far, using version 18. Arming and disarming have been tested on one alarm panel, a DSC PowerSeries, so other brands may behave differently. Voice scenes rely on an undocumented request to Control4's Alexa Voice Scene driver, so a future update from Control4 could break them. The full history is in the changelog at the end of the [documentation](c4mcp/www/documentation.html).
+Tested mainly on one home controller running OS 4.3.0. On OS 3.4.3, reading device states and the alarm features have been tested on a second system. Arming and disarming have been tested on two alarm panels, a DSC PowerSeries and a DSC Neo, so other brands may behave differently. Voice scenes rely on an undocumented request to Control4's Alexa Voice Scene driver, so a future update from Control4 could break them. The full history is in the changelog at the end of the [documentation](c4mcp/www/documentation.html).
 
 ## Quick Start
 

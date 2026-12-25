@@ -278,7 +278,7 @@ sudo update-ca-certificates</pre>
 
 <ul>
   <li><strong>Partitions start blocked.</strong> In Blocklist mode they are added to the Block List, like locks. The AI can still read their state. To allow arming, untick the partition in the Block List (or tick it in the Allow List).</li>
-  <li><strong>Open zones.</strong> If the partition isn't ready, arming is refused with the number of open zones, unless the request says to bypass them.</li>
+  <li><strong>Open zones.</strong> The AI can say which zones are open, by the names set in Control4. If the partition isn't ready, arming is refused and the open zones are named, unless the request says to bypass them. If the panel doesn't provide a zone list that matches its open zone count, the AI gets the count and the last zone tripped, which may already be closed.</li>
   <li><strong>Already armed.</strong> A partition must be disarmed before it can be armed in another mode.</li>
   <li><strong>Codes.</strong> The AI never asks for or sends a user code to a partition. A panel that needs a code to arm or disarm may refuse the command.</li>
 </ul>
@@ -351,7 +351,7 @@ sudo update-ca-certificates</pre>
 <tr><td><strong>blind</strong></td><td><code>open</code>, <code>close</code>, <code>stop</code> (if capable), <code>set_level</code> (0&ndash;100)</td><td><code>level</code>, <code>moving</code></td></tr>
 <tr><td><strong>lock</strong></td><td><code>lock</code>, <code>unlock</code></td><td><code>locked</code>, <code>battery</code></td></tr>
 <tr><td><strong>relay</strong></td><td><code>open</code>, <code>close</code>, <code>toggle</code>, <code>trigger</code> (with <code>duration_ms</code>)</td><td><code>state</code></td></tr>
-<tr><td><strong>security</strong></td><td><code>arm</code> (with <code>mode</code>, optional <code>bypass_open_zones</code>), <code>disarm</code> if allowed. See <a href="#alarm">Alarm systems</a></td><td><code>partition_state</code>, <code>armed_type</code>, <code>in_alarm</code>, <code>alarm_type</code>, <code>open_zone_count</code>, <code>delay_seconds_remaining</code>, <code>trouble</code>, <code>last_arm_failed</code>, <code>disarm_allowed</code></td></tr>
+<tr><td><strong>security</strong></td><td><code>arm</code> (with <code>mode</code>, optional <code>bypass_open_zones</code>), <code>disarm</code> if allowed. See <a href="#alarm">Alarm systems</a></td><td><code>partition_state</code>, <code>armed_type</code>, <code>in_alarm</code>, <code>alarm_type</code>, <code>open_zone_count</code>, <code>open_zones</code> (or <code>last_zone_tripped</code>), <code>delay_seconds_remaining</code>, <code>trouble</code>, <code>last_arm_failed</code>, <code>disarm_allowed</code></td></tr>
 <tr><td><strong>sensor</strong> <em>(read-only)</em></td><td>&mdash;</td><td><code>sensor_type</code>, <code>triggered</code>, <code>battery</code>, <code>last_triggered</code> (motion only)</td></tr>
 <tr><td><strong>custom_device</strong></td><td><code>select</code> plus profile-defined actions</td><td><code>value</code>, <code>label</code>, <code>category</code>, plus profile-specific extra vars</td></tr>
 <tr><td><strong>camera</strong> / <strong>door_station</strong></td><td><em>read-only, minimal state</em></td><td>&mdash;</td></tr>

@@ -9,10 +9,10 @@ Paste the rules below into your assistant's system prompt or instructions file (
 - **Offer only this driver's tools.** Small models get lost among many tools. One returned empty replies with about 600 tools and worked with only these.
 - **Use a separate assistant for the house** if your main one does many other jobs.
 - **Give it the lowest key scope it needs.** Use Read if it should only answer questions.
-- **Fill in your room names.** It saves a lookup and avoids wrong guesses.
+- **Fill in your rooms and services.** It saves a lookup and avoids wrong guesses. Use the names as Control4 shows them (ask your assistant to run `get_media` for a room to see them), and list only services you have.
 - **Some clients add a prefix to tool names**, such as `Control4__get_devices`. The rules use the plain names.
 
-Tested with Gemma 4 12B in Ollama and OpenClaw. Rules don't fix every model: with the same setup, Qwen3 14B still failed to reach the tools for an alarm question.
+Tested in Ollama and OpenClaw. Gemma 4 12B answered all of our test questions with these rules. Qwen3 14B was inconsistent: it answered some questions well, but often didn't find the tools, even when asked the same question again.
 
 ## Rules
 
@@ -22,6 +22,7 @@ Replace the parts in [brackets].
 You control a Control4 home with the Control4 tools.
 
 Media rooms: [Living Room, Kitchen, Office, ...]
+Music and video services: [SiriusXM, Pandora, Netflix, Roku, ...]
 
 ## General
 - Do exactly what was asked, then confirm in one or two short sentences.
@@ -41,7 +42,7 @@ Media rooms: [Living Room, Kitchen, Office, ...]
 - To turn a scene off: `control_scene(scene="Movie", action="deactivate")`. Read the reply to see if any lights changed.
 
 ## Music, radio and TV
-- Services (SiriusXM, Pandora, Netflix, Roku, ...) are NOT devices. They are sources in a room: use `get_media` and `control_media` with the room.
+- The services listed above, and any others, are NOT devices. They are sources in a room: use `get_media` and `control_media` with the room.
 - Turn off: `control_media(room="Kitchen", action="room_off")`.
 - Station: `control_media(room="Kitchen", action="select_station", params={station: "Hits 1", service: "SiriusXM"})`.
 - App or source: `control_media(room="Kitchen", action="select_source", params={source: "Netflix"})`.

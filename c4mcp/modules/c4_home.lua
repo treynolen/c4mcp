@@ -35,6 +35,7 @@ local PROXY_TYPE_MAP = {
     ["contactsingle.c4i"]  = "sensor",
     ["motionsensor.c4i"]   = "sensor",
     ["securitysystem.c4i"] = "security",
+    ["security.c4i"]       = "security",  -- alarm partition
     ["camera.c4i"]         = "camera",
     ["doorstation.c4i"]    = "door_station",
     -- Media devices (excluded from get_devices, used for name resolution in get_media)
@@ -619,6 +620,12 @@ function M.list_devices(opts)
             local match = true
             if opts.room_id and dev.room_id ~= opts.room_id then match = false end
             if opts.device_type and dev.type ~= opts.device_type then match = false end
+            -- Panels expose every partition they could have; skip the unused ones
+            if match and opts.active_only and dev.type == "security" then
+                for _, v in pairs(C4:GetDeviceVariables(dev.id) or {}) do
+                    if v.name == "IS_ACTIVE" and tostring(v.value) == "0" then match = false end
+                end
+            end
             if match then
                 result[#result + 1] = {
                     id = dev.id,
@@ -718,7 +725,7 @@ function M.register_read_tools(mcp_server)
         inputSchema = { type = "object", properties = {} },
     }, function(args)
         local rooms = M.list_rooms()
-        local devices = M.list_devices()
+        local devices = M.list_devices({ active_only = true })
         local active_lights = 0
         local type_counts = {}
         local vars_cache = {}
@@ -854,7 +861,7 @@ function M.register_read_tools(mcp_server)
                 return { content = {{ type = "text", text = "Error: Room " .. tostring(args.room_id) .. " not found" }}, isError = true }
             end
         end
-        local devices = M.list_devices({ room_id = args.room_id, device_type = args.device_type })
+        local devices = M.list_devices({ room_id = args.room_id, device_type = args.device_type, active_only = true })
         local vars_cache = {}
         for _, dev in ipairs(devices) do
             dev.state = filter_state(M.get_device_state(dev.id, vars_cache))
@@ -999,7 +1006,7 @@ end
 function M.register_resources(mcp_server)
     mcp_server:register_resource("c4://project", "Project", "Project information", function(uri)
         local rooms = M.list_rooms()
-        local devices = M.list_devices()
+        local devices = M.list_devices({ active_only = true })
         return { name = "Control4 Project", rooms = #rooms, devices = #devices, scale = _scale }
     end)
 
@@ -1007,7 +1014,7 @@ function M.register_resources(mcp_server)
         local room_id = tonumber(room_id_str)
         local room = M.get_room(room_id)
         if not room then error("Room not found: " .. tostring(room_id)) end
-        local devices = M.list_devices({ room_id = room_id })
+        local devices = M.list_devices({ room_id = room_id, active_only = true })
         local vars_cache = {}
         for _, dev in ipairs(devices) do
             dev.state = M.get_device_state(dev.id, vars_cache)

@@ -337,6 +337,7 @@ function OnDriverLateInit()
     if (Properties["Last Generated Key"] or "") ~= "" then clear_last_generated_key() end
     migrate_api_keys()
     device_config.load_config(Properties["Device Profiles"] or "")
+    control_mod.set_allow_disarm(Properties["Allow Disarming through MCP"] == "Yes")
     c4_scenes.set_block_scenes((Properties["Block Scenes with Blocked Lights"] or "Yes") ~= "No")
     c4_home.set_respect_visibility((Properties["Respect Navigator Visibility"] or "Yes") ~= "No")
     migrate_write_lists()
@@ -407,6 +408,10 @@ end
 
 ON_PROPERTY_CHANGED["Block List"] = function()
     apply_write_lists()
+end
+
+ON_PROPERTY_CHANGED["Allow Disarming through MCP"] = function(value)
+    control_mod.set_allow_disarm(value == "Yes")
 end
 
 ON_PROPERTY_CHANGED["Block Scenes with Blocked Lights"] = function(value)

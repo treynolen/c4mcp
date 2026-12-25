@@ -331,50 +331,130 @@ M.register("relay", {
     end,
 })
 
--- Security
+-- Security: alarm partitions (security.c4i), plus the older securitysystem.c4i.
+-- Partitions list their own arm modes in the arm_states capability. Codes are
+-- never sent: a partition that needs one to arm reports a failed arm.
+-- Disarming is off unless the owner turns on "Allow Disarming through MCP";
+-- control.send_device_command enforces that for every route.
+local PARTITION_C4I = "security.c4i"
+
+--- Trimmed value, or nil when blank
+local function text_var(vars, name)
+    local v = tostring(M.try_get_var(vars, name) or ""):match("^%s*(.-)%s*$")
+    return v ~= "" and v or nil
+end
+
+local function partition_state(vars)
+    local s = text_var(vars, "PARTITION_STATE")
+    return s and s:upper():gsub("%s+", "_") or nil
+end
+
+local function arm_modes(dev)
+    local modes = {}
+    for _, m in ipairs(M.split_csv((dev.capabilities or {}).arm_states or "")) do
+        m = m:match("^%s*(.-)%s*$")
+        if m ~= "" then modes[#modes + 1] = m end
+    end
+    return modes
+end
+
+local function is_true(v) return v == true or tostring(v):lower() == "true" end
+
+local function arm_partition(device_id, dev, mode, args, send_cmd)
+    local modes = arm_modes(dev)
+    if #modes == 0 then return nil, "This partition doesn't list any arm modes" end
+    local arm_type
+    for _, m in ipairs(modes) do
+        if m:lower() == tostring(mode or ""):lower() then arm_type = m end
+    end
+    if not arm_type then return nil, "mode must be one of: " .. table.concat(modes, ", ") end
+
+    local vars = C4:GetDeviceVariables(device_id)
+    if text_var(vars, "IS_ACTIVE") == "0" then return nil, "This partition is not in use" end
+    local state = partition_state(vars)
+    local params = { ArmType = arm_type, UserCode = "" }
+    if state == "DISARMED_NOT_READY" then
+        if not is_true(args.bypass_open_zones) then
+            return nil, "Not armed: the partition is not ready (" .. (text_var(vars, "OPEN_ZONE_COUNT") or "unknown number of")
+                .. " open zone(s)). Close them, or if the user explicitly asks to bypass them, repeat with bypass_open_zones true"
+        end
+        params.Bypass = "true"
+    elseif state ~= "DISARMED_READY" then
+        return nil, "Not armed: the partition must be disarmed first, and its state is " .. (state or "unknown")
+    end
+    local ok, err = send_cmd(device_id, "PARTITION_ARM", params)
+    if not ok then return nil, err end
+    return ok .. " (" .. arm_type .. "). This only means the command was sent: check get_devices for EXIT_DELAY or ARMED before saying it is armed"
+end
+
+--- arm_stay / arm_away / arm_night: a mode on partitions, a command on securitysystem.c4i
+local function arm_action(mode, legacy_command)
+    return {
+        handler = function(device_id, dev, args, send_cmd)
+            if dev.c4i == PARTITION_C4I then return arm_partition(device_id, dev, mode, args, send_cmd) end
+            return send_cmd(device_id, legacy_command, args.code and { CODE = args.code } or {})
+        end,
+        schema = {},
+    }
+end
+
 M.register("security", {
     actions = {
-        arm_stay = {
+        arm = {
             handler = function(device_id, dev, args, send_cmd)
-                local code_params = args.code and { CODE = args.code } or {}
-                return send_cmd(device_id, "ARM_STAY", code_params)
+                if dev.c4i ~= PARTITION_C4I then return nil, "Use arm_stay, arm_away or arm_night on this device" end
+                return arm_partition(device_id, dev, args.mode, args, send_cmd)
             end,
             schema = {},
         },
-        arm_away = {
-            handler = function(device_id, dev, args, send_cmd)
-                local code_params = args.code and { CODE = args.code } or {}
-                return send_cmd(device_id, "ARM_AWAY", code_params)
-            end,
-            schema = {},
-        },
-        arm_night = {
-            handler = function(device_id, dev, args, send_cmd)
-                local code_params = args.code and { CODE = args.code } or {}
-                return send_cmd(device_id, "ARM_NIGHT", code_params)
-            end,
-            schema = {},
-        },
+        arm_stay = arm_action("Stay", "ARM_STAY"),
+        arm_away = arm_action("Away", "ARM_AWAY"),
+        arm_night = arm_action("Night", "ARM_NIGHT"),
         disarm = {
             handler = function(device_id, dev, args, send_cmd)
-                local code_params = args.code and { CODE = args.code } or {}
-                return send_cmd(device_id, "DISARM", code_params)
+                if dev.c4i ~= PARTITION_C4I then
+                    return send_cmd(device_id, "DISARM", args.code and { CODE = args.code } or {})
+                end
+                local ok, err = send_cmd(device_id, "PARTITION_DISARM", { UserCode = "" })
+                if not ok then return nil, err end
+                return ok .. ". This only means the command was sent: check get_devices before saying it is disarmed"
             end,
             schema = {},
         },
     },
     get_state = function(device_id, dev, vars)
+        local can_disarm = require("modules.control").is_disarm_allowed()
+        if dev.c4i ~= PARTITION_C4I then
+            local code = { params = { code = { type = "any" } } }
+            return {
+                armed_mode = M.get_var_by_name(vars, "ARMED_STATE", device_id),
+                alarm_state = M.get_var_by_name(vars, "ALARM_STATE", device_id),
+                disarm_allowed = can_disarm,
+                controls = { actions = { arm_stay = code, arm_away = code, arm_night = code, disarm = can_disarm and code or nil } },
+            }
+        end
+        local state = partition_state(vars)
+        local delay = tonumber(text_var(vars, "DELAY_TIME_REMAINING")) or 0
+        local actions = {}
+        local modes = arm_modes(dev)
+        if #modes > 0 then
+            actions.arm = { params = {
+                mode = { type = "enum", values = modes },
+                bypass_open_zones = { type = "enum", values = { "true", "false" } },
+            } }
+        end
+        if can_disarm then actions.disarm = NO_PARAMS end
         return {
-            armed_mode = M.get_var_by_name(vars, "ARMED_STATE", device_id),
-            alarm_state = M.get_var_by_name(vars, "ALARM_STATE", device_id),
-            controls = {
-                actions = {
-                    arm_stay = { params = { code = { type = "any" } } },
-                    arm_away = { params = { code = { type = "any" } } },
-                    arm_night = { params = { code = { type = "any" } } },
-                    disarm = { params = { code = { type = "any" } } },
-                },
-            },
+            partition_state = state or "UNKNOWN",
+            armed_type = text_var(vars, "ARMED_TYPE"),
+            in_alarm = state == "ALARM" or text_var(vars, "ALARM_STATE") == "1",
+            alarm_type = text_var(vars, "ALARM_TYPE"),
+            open_zone_count = tonumber(text_var(vars, "OPEN_ZONE_COUNT")),
+            delay_seconds_remaining = delay > 0 and delay or nil,
+            trouble = text_var(vars, "TROUBLE_TEXT"),
+            last_arm_failed = text_var(vars, "LAST_ARM_FAILED"),
+            disarm_allowed = can_disarm,
+            controls = { actions = actions },
         }
     end,
 })

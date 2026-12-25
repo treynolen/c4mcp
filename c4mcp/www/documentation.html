@@ -89,6 +89,9 @@
   <dt>Write Control Mode <em>(Allow All / Allowlist / Blocklist, default Blocklist)</em></dt>
   <dd>Controls which devices can receive commands. See <a href="#write-control">Write Control</a> section.</dd>
 
+  <dt>Block Scenes with Blocked Lights <em>(Yes/No, default Yes)</em></dt>
+  <dd>Whether the AI can run a lighting scene that includes a light it isn't allowed to control. See <a href="#scenes-write-control">Scenes and blocked lights</a>.</dd>
+
   <dt>Write Control Devices</dt>
   <dd>Device selection list for Allowlist/Blocklist mode.</dd>
 
@@ -244,6 +247,26 @@ sudo update-ca-certificates</pre>
 
 <p>Use Allowlist mode to restrict the AI to specific devices (e.g. only lights). Media control is not affected.</p>
 
+<h3 id="scenes-write-control">Scenes and blocked lights</h3>
+
+<p>A lighting scene changes several lights at once, and some of them may be lights the AI isn't allowed to control: on the list in Blocklist mode, or not on it in Allowlist mode. The <strong>Block Scenes with Blocked Lights</strong> property decides what happens:</p>
+
+<dl>
+  <dt>Yes <em>(default)</em></dt>
+  <dd>The AI can't run a scene that would change a blocked light. The whole scene is refused, not just that light, and the reply names the blocked lights. Choose this if a blocked light must never be changed by the AI.</dd>
+  <dt>No</dt>
+  <dd>The AI can run any scene, including ones that change blocked lights. It still can't control those lights directly. Choose this if you trust your scenes as they were programmed and only want to stop the AI adjusting certain lights on its own.</dd>
+</dl>
+
+<p><strong>Example:</strong> the aquarium light is blocked, and the "Goodnight" scene turns it off along with everything else. With <strong>Yes</strong>, "run Goodnight" is refused. With <strong>No</strong>, Goodnight runs and turns the aquarium light off, but "turn off the aquarium light" is still refused.</p>
+
+<ul>
+  <li>Turning a scene off runs its toggle scene, so the toggle scene's lights are the ones checked.</li>
+  <li>With Write Control Mode set to Allow All, no lights are blocked and this property has no effect.</li>
+  <li>Lights that are only hidden from the navigators don't block a scene.</li>
+  <li>This applies only to the AI. Keypads, the Control4 app and Composer programming can always run every scene.</li>
+</ul>
+
 <h2>MCP Tools</h2>
 
 <p>These are the tools the AI client discovers automatically via the MCP protocol. You do not need to configure these &ndash; they are built into the driver.</p>
@@ -259,6 +282,9 @@ sudo update-ca-certificates</pre>
 
   <dt><code>get_media</code></dt>
   <dd>Media status for one room or all media rooms: power, selected source, volume, now playing, session (joined rooms) and available sources. Choose the room with <code>room_id</code> or <code>room</code> (name). Streaming sources show a <code>station_count</code>; pass <code>source_id</code> or <code>source</code> (name) to list one service's saved stations, or <code>include_stations: true</code> to list all of them. For video rooms, <code>playing_on</code> names the device the selection runs on and <code>video_path</code> lists the route.</dd>
+
+  <dt><code>get_scenes</code></dt>
+  <dd>List Advanced Lighting scenes: rooms, whether each is active (for scenes that track their lights), its toggle scene, and any <code>blocked_lights</code> that stop the AI running it. Optional <code>room</code> filter.</dd>
 
   <dt><code>get_device_profiles</code></dt>
   <dd>Show current Device Profiles configuration and count of built-in profiles.</dd>
@@ -277,7 +303,7 @@ sudo update-ca-certificates</pre>
   <dd>Batch control. Accepts an array of <code>{device_id, action, params}</code> operations (max 20 per call). Returns per-device results with a summary.</dd>
 
   <dt><code>control_scene</code></dt>
-  <dd>Activate or deactivate an Advanced Lighting scene by <code>scene</code> (name) or <code>scene_id</code>. <code>get_scenes</code> (read) lists scenes, optionally filtered by <code>room</code>.</dd>
+  <dd>Activate or deactivate an Advanced Lighting scene by <code>scene</code> (name) or <code>scene_id</code>. See <a href="#scenes-write-control">Scenes and blocked lights</a>.</dd>
 
   <dt><code>control_media</code></dt>
   <dd>Room-centric media control. Choose the room with <code>room_id</code>, <code>room</code> (name) or <code>"all"</code>. Actions: <code>play</code>, <code>pause</code>, <code>play_pause</code>, <code>stop</code>, <code>skip_fwd</code>, <code>skip_rev</code>, <code>set_volume</code>, <code>volume_up</code>, <code>volume_down</code>, <code>mute</code>, <code>unmute</code>, <code>mute_toggle</code>, <code>room_off</code>, <code>set_channel</code>, <code>channel_up</code>, <code>channel_down</code>, <code>select_source</code>, <code>select_station</code>, <code>join_session</code>, <code>thumbs_up</code>, <code>thumbs_down</code>. Names can be used instead of IDs: <code>select_source {source: "Netflix"}</code>, <code>select_station {station: "Hits 1", service: "SiriusXM"}</code>, <code>join_session {source_room: "Office"}</code> or <code>{source_service: "Pandora"}</code>. Replies name the station or source that was selected.</dd>

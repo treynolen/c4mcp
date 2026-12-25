@@ -13,7 +13,7 @@ Paste the rules below into your assistant's system prompt or instructions file (
 - **Fill in your rooms and services.** It saves a lookup and avoids wrong guesses. Use the names as Control4 shows them (ask your assistant to run `get_media` for a room to see them), and list only services you have.
 - **Some clients add a prefix to tool names**, such as `Control4__get_devices`. The rules use the plain names.
 
-Tested in Ollama and OpenClaw with a short set of read-only questions (alarm, thermostats, music, scenes) and the tools always visible. Gemma 4 12B got them all right. Qwen3 14B got everything right except the list of active scenes, where it missed one or added one that wasn't active. Before its tools were always visible, it often didn't find them at all. Check answers from small models before relying on them.
+Tested in Ollama and OpenClaw with a short set of read-only questions (alarm, thermostats, music, scenes) and the tools always visible. Gemma 4 12B and Qwen3 14B both got them right with driver version 23, and both ran a voice scene correctly. With earlier versions, Qwen3 misread the list of active scenes. Before its tools were always visible, it often didn't find them at all. Check answers from small models before relying on them.
 
 ## Rules
 

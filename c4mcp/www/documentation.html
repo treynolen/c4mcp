@@ -551,6 +551,12 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 14</h3>
+<ul>
+  <li>New property <strong>Block Scenes with Blocked Lights</strong> (default Yes). Before, a scene could change a light that Write Control blocks. <strong>Yes</strong> refuses such scenes and names the lights; <strong>No</strong> runs any scene. See <a href="#scenes-write-control">Scenes and blocked lights</a>.</li>
+  <li><code>get_scenes</code> shows <code>blocked_lights</code> for scenes that can't be run.</li>
+</ul>
+
 <h3>Version 13</h3>
 <ul>
   <li>Thermostats with separate <strong>heat and cool setpoints</strong> are now detected automatically and report both, in Celsius and Fahrenheit, even while off. Before, every thermostat without a Device Profile was treated as single-setpoint and showed 0.</li>

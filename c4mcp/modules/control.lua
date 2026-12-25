@@ -227,7 +227,7 @@ function M.register_control_tools(mcp_server)
 
     -- Unified control_device tool
     mcp_server:register_tool("control_device", {
-        description = "Control any device: light, blind, thermostat, lock, relay, security, or custom device. Call get_devices first to discover available actions and their parameter schemas in controls.actions.",
+        description = "Control one light, lock, thermostat, blind, relay, alarm or button. Call get_devices first. Call get_devices first to discover available actions and their parameter schemas in controls.actions.",
         inputSchema = {
             type = "object",
             properties = {

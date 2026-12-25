@@ -268,7 +268,7 @@ local function err(text) return { content = {{ type = "text", text = "Error: " .
 
 function M.register_scene_tools(mcp_server)
     mcp_server:register_tool("get_scenes", {
-        description = "List Control4 lighting scenes (Advanced Lighting) with whether each is active (tracking scenes only; null otherwise) and its toggle scene. Scenes are house-wide; rooms are derived from the lights each scene controls. Optional room filters by those rooms. Prefer plain scenes over '(Toggle)' variants.",
+        description = "List lighting scenes (e.g. Movie, Goodnight) and whether each is active. active is null for scenes that do not track their lights. Also gives the toggle scene. Scenes are house-wide; rooms are derived from the lights each scene controls. Optional room filters by those rooms. Prefer plain scenes over '(Toggle)' variants.",
         inputSchema = {
             type = "object",
             properties = {
@@ -284,7 +284,7 @@ function M.register_scene_tools(mcp_server)
     end, "read")
 
     mcp_server:register_tool("control_scene", {
-        description = "Activate or deactivate a Control4 lighting scene by name (e.g. scene=\"Movie\") or scene_id. Use this for requests like 'movie time' or 'goodnight' instead of setting lights one by one. deactivate is like tapping an active scene in the app: Control4 runs the scene's toggle scene if it has one (usually turning lights off); without a toggle scene, deactivate changes no lights.",
+        description = "Run or turn off a lighting scene by name, instead of setting lights one by one. Pass scene (e.g. \"Movie\") or scene_id. Use this for requests like 'movie time' or 'goodnight' instead of setting lights one by one. deactivate is like tapping an active scene in the app: Control4 runs the scene's toggle scene if it has one (usually turning lights off); without a toggle scene, deactivate changes no lights.",
         inputSchema = {
             type = "object",
             properties = {

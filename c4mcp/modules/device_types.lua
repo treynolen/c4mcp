@@ -333,10 +333,14 @@ M.register("relay", {
 
 -- Security: alarm partitions (security.c4i), plus the older securitysystem.c4i.
 -- Partitions list their own arm modes in the arm_states capability. Codes are
--- never sent: a partition that needs one to arm reports a failed arm.
+-- never asked for or sent: the panel driver applies the partition's stored default.
 -- Disarming is off unless the owner turns on "Allow Disarming through MCP";
 -- control.send_device_command enforces that for every route.
 local PARTITION_C4I = "security.c4i"
+-- Security drivers use the partition's stored Default User Code only for commands
+-- from this interface, the one Composer programming uses (see PrxPartitionDisarm in
+-- snap-one/drivers-template-code-public). With any other they use UserCode as sent.
+local PROGRAMMING_INTERFACE = "DirectorProgramming"
 
 --- Trimmed value, or nil when blank
 local function text_var(vars, name)
@@ -416,7 +420,7 @@ local function arm_partition(device_id, dev, mode, args, send_cmd)
     local vars = C4:GetDeviceVariables(device_id)
     if text_var(vars, "IS_ACTIVE") == "0" then return nil, "This partition is not in use" end
     local state = partition_state(vars)
-    local params = { ArmType = arm_type, UserCode = "" }
+    local params = { ArmType = arm_type, UserCode = "", InterfaceID = PROGRAMMING_INTERFACE }
     if state == "DISARMED_NOT_READY" then
         if not is_true(args.bypass_open_zones) then
             local names = {}
@@ -461,9 +465,9 @@ M.register("security", {
                 if dev.c4i ~= PARTITION_C4I then
                     return send_cmd(device_id, "DISARM", args.code and { CODE = args.code } or {})
                 end
-                local ok, err = send_cmd(device_id, "PARTITION_DISARM", { UserCode = "" })
+                local ok, err = send_cmd(device_id, "PARTITION_DISARM", { UserCode = "", InterfaceID = PROGRAMMING_INTERFACE })
                 if not ok then return nil, err end
-                return ok .. ". This only means the command was sent: check get_devices before saying it is disarmed"
+                return ok .. ". This only means the command was sent: check get_devices before saying it is disarmed. If it stays armed, the partition may have no default user code set in Composer Pro"
             end,
             schema = {},
         },

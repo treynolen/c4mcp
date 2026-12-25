@@ -53,6 +53,26 @@ local PROXY_TYPE_MAP = {
     ["cd.c4i"]             = "media",
 }
 
+-- Values accepted by get_devices device_type, plus words clients tend to use instead
+local DEVICE_TYPES = { "light", "thermostat", "lock", "blind", "relay", "sensor", "security", "camera", "door_station", "custom_device" }
+local TYPE_ALIASES = {
+    alarm = "security", alarm_system = "security", alarm_panel = "security", security_system = "security",
+    security_panel = "security", partition = "security", lamp = "light", shade = "blind", doorbell = "door_station",
+}
+
+--- Resolve a device_type filter
+-- @return string|nil, string|nil type, or nil + error listing the valid types
+function M.normalize_device_type(value)
+    local t = tostring(value):lower():gsub("[%s%-]+", "_")
+    for _, candidate in ipairs({ t, (t:gsub("s$", "")) }) do
+        candidate = TYPE_ALIASES[candidate] or candidate
+        for _, known in ipairs(DEVICE_TYPES) do
+            if candidate == known then return known end
+        end
+    end
+    return nil, "Unknown device_type '" .. tostring(value) .. "'. Use one of: " .. table.concat(DEVICE_TYPES, ", ") .. " (security is the alarm system)"
+end
+
 --- Find first child node with matching tag name
 local function find_child(node, tagName)
     if not node or not node.ChildNodes then return nil end
@@ -816,13 +836,13 @@ function M.register_read_tools(mcp_server)
 
     -- get_devices
     mcp_server:register_tool("get_devices", {
-        description = "Get devices with their current state. Filter by device_id (single device), room_id, or device_type. Always includes state with available actions in controls.actions — call this before control_device.",
+        description = "Get devices with their current state. Always filter by device_type, room_id or device_id (single device): without a filter this returns every device in the house, which is very long. For the alarm system use device_type \"security\". Always includes state with available actions in controls.actions — call this before control_device.",
         inputSchema = {
             type = "object",
             properties = {
                 device_id = { type = "number", description = "Get a single device by ID" },
                 room_id = { type = "number", description = "Filter by room ID" },
-                device_type = { type = "string", description = "Filter by device type" },
+                device_type = { type = "string", enum = DEVICE_TYPES, description = "Filter by device type. security = the alarm system (armed/disarmed state); custom_device = buttons and scenarios" },
                 state_fields = { type = "array", description = "Optional: only include these state fields (e.g. ['power', 'level']). Omit for all fields.", items = { type = "string" } },
             },
         },
@@ -861,7 +881,15 @@ function M.register_read_tools(mcp_server)
                 return { content = {{ type = "text", text = "Error: Room " .. tostring(args.room_id) .. " not found" }}, isError = true }
             end
         end
-        local devices = M.list_devices({ room_id = args.room_id, device_type = args.device_type, active_only = true })
+        local device_type
+        if args.device_type ~= nil and args.device_type ~= "" then
+            local type_err
+            device_type, type_err = M.normalize_device_type(args.device_type)
+            if not device_type then
+                return { content = {{ type = "text", text = "Error: " .. type_err }}, isError = true }
+            end
+        end
+        local devices = M.list_devices({ room_id = args.room_id, device_type = device_type, active_only = true })
         local vars_cache = {}
         for _, dev in ipairs(devices) do
             dev.state = filter_state(M.get_device_state(dev.id, vars_cache))

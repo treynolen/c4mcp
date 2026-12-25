@@ -581,6 +581,12 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 17</h3>
+<ul>
+  <li>Smaller AI models find the right devices more reliably: <code>get_devices</code> lists the valid device types and asks for a filter, instead of leaving the AI to search the whole house.</li>
+  <li><code>device_type</code> accepts common words such as "alarm", "lights" or "shades". An unknown type returns an error listing the choices, instead of an empty list.</li>
+</ul>
+
 <h3>Version 16</h3>
 <ul>
   <li><strong>Alarm partitions</strong> are supported: read their state and arm them in the modes the panel offers. They start on the Block List. See <a href="#alarm">Alarm systems</a>.</li>

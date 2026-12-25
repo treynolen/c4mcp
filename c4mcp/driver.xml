@@ -110,6 +110,15 @@
         <default>Yes</default>
       </property>
       <property>
+        <name>Allow Disarming through MCP</name>
+        <type>LIST</type>
+        <items>
+          <item>No</item>
+          <item>Yes</item>
+        </items>
+        <default>No</default>
+      </property>
+      <property>
         <name>Allow List</name>
         <type>DEVICE_SELECTOR</type>
         <items>
@@ -123,6 +132,7 @@
           <item>contactsingle.c4i</item>
           <item>motionsensor.c4i</item>
           <item>securitysystem.c4i</item>
+          <item>security.c4i</item>
           <item>camera.c4i</item>
           <item>doorstation.c4i</item>
           <item>pool.c4i</item>
@@ -143,6 +153,7 @@
           <item>contactsingle.c4i</item>
           <item>motionsensor.c4i</item>
           <item>securitysystem.c4i</item>
+          <item>security.c4i</item>
           <item>camera.c4i</item>
           <item>doorstation.c4i</item>
           <item>pool.c4i</item>
@@ -163,6 +174,7 @@
           <item>contactsingle.c4i</item>
           <item>motionsensor.c4i</item>
           <item>securitysystem.c4i</item>
+          <item>security.c4i</item>
           <item>camera.c4i</item>
           <item>doorstation.c4i</item>
           <item>pool.c4i</item>

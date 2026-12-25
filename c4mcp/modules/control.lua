@@ -14,6 +14,9 @@ local _write_devices = {}         -- {[deviceId] = true}
 -- Device types that are safe for AI control by default. Judged by proxy type
 -- only (fixed by the driver), never by Device Profiles, which MCP clients can edit.
 -- Every other controllable device starts on the blocklist.
+local _allow_disarm = false
+local ARM_COMMANDS = { PARTITION_ARM = true, ARM_STAY = true, ARM_AWAY = true, ARM_NIGHT = true }
+
 M.SAFE_TYPES = { light = true, thermostat = true, blind = true }
 
 --- Work out the default blocklist, adding devices not seen before
@@ -147,6 +150,35 @@ function M.check_command_target(device_id)
     return true
 end
 
+--- Set from the "Allow Disarming through MCP" property
+function M.set_allow_disarm(allowed)
+    _allow_disarm = allowed == true
+end
+
+function M.is_disarm_allowed()
+    return _allow_disarm
+end
+
+--- With disarming off, an alarm only accepts arm commands, and nothing can be
+-- sent to the driver behind it. This also covers actions added in a Device
+-- Profile, such as a keypad press or a disarm command under another name.
+-- @return boolean, string|nil ok, or false + error message
+function M.check_alarm_command(device_id, command)
+    if _allow_disarm then return true end
+    local dev = c4_home.get_device(device_id)
+    if dev and dev.type then
+        if dev.type ~= "security" or ARM_COMMANDS[command] then return true end
+    else
+        local drives_alarm = false
+        for _, child_id in ipairs(c4_home.get_child_devices(device_id)) do
+            local child = c4_home.get_device(child_id)
+            if child and child.type == "security" then drives_alarm = true end
+        end
+        if not drives_alarm then return true end
+    end
+    return false, "Disarming through MCP is turned off, so only arming is allowed on this alarm. Only the home owner can turn it on, in Composer Pro (Allow Disarming through MCP)"
+end
+
 --- Send a command to a device
 -- @param device_id number
 -- @param command string C4 command name
@@ -157,6 +189,8 @@ function M.send_device_command(device_id, command, params)
     -- Re-check the resolved target (dispatch may have redirected to @parent).
     local allowed, target_err = M.check_command_target(device_id)
     if not allowed then return nil, target_err end
+    local alarm_ok, alarm_err = M.check_alarm_command(device_id, command)
+    if not alarm_ok then return nil, alarm_err end
     local dev = c4_home.get_device(device_id)
     local ok, err = pcall(C4.SendToDevice, C4, device_id, command, params or {})
     if not ok then

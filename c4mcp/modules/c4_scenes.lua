@@ -172,6 +172,8 @@ local function norm(s)
     return (s:gsub("[^%w]", ""))
 end
 
+M.normalize_name = norm
+
 --- Find a scene by name (exact normalized match first, then unique partial;
 -- a non-toggle scene wins over its "(Toggle)" twin)
 function M.find_scene(name)
@@ -273,11 +275,20 @@ function M.register_scene_tools(mcp_server)
             type = "object",
             properties = {
                 room = { type = "string", description = "Optional: only scenes that control lights in this room (name)." },
+                active_only = { type = "boolean", description = "true: return only the names of the scenes that are active now. Use this for questions like 'which scenes are on?'" },
             },
         },
     }, function(args)
         if not M.agent_id() then return err("No Advanced Lighting agent found in this project") end
-        return { scenes = M.list_scenes(args.room),
+        local scenes, active, untracked = M.list_scenes(args.room), {}, 0
+        for _, sc in ipairs(scenes) do
+            if sc.active then active[#active + 1] = sc.name elseif sc.active == nil then untracked = untracked + 1 end
+        end
+        if args.active_only == true or tostring(args.active_only):lower() == "true" then
+            return { active_scenes = active, note = "These are all the scenes that are active now. "
+                .. untracked .. " other scene(s) don't track their lights, so Control4 can't say whether they are active." }
+        end
+        return { active_scenes = active, scenes = scenes,
             note = "active is computed like Control4 does for tracking scenes (tracked lights at their scene condition). "
                 .. "It is null for scenes that don't track their lights. toggle_scene is what runs when the scene is deactivated. "
                 .. "A scene with blocked_lights can't be activated here: it includes lights blocked by the driver's Write Control setting." }
@@ -307,6 +318,12 @@ function M.register_scene_tools(mcp_server)
         elseif args.scene ~= nil then
             local e
             sc, e = M.find_scene(args.scene)
+            -- "Bed Time" (lights) and "Bedtime" (the whole routine) sound the same: don't guess
+            local routine = require("modules.c4_voice").allowed_name_like(args.scene)
+            if routine then
+                return err("'" .. tostring(args.scene) .. "' is the name of a routine (voice scene). To run it, use control_voice_scene with scene \"" .. routine .. "\"."
+                    .. (sc and (" For only the lighting scene \"" .. sc.name .. "\", pass scene_id " .. sc.scene_id) or ""))
+            end
             if not sc then return err(e) end
         else
             return err("scene (name) or scene_id is required")

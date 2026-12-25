@@ -261,6 +261,11 @@ function M.register_control_tools(mcp_server)
 
         -- Dispatch via device_types
         local msg, err = device_types.dispatch(dev.type, device_id, dev, args.action, params, M.send_device_command)
+        -- A button named after a routine is often only a status light
+        local routine = msg and dev.type == "custom_device" and require("modules.c4_voice").allowed_name_like(dev.name)
+        if routine then
+            msg = msg .. ". Note: this button may only show status, so the " .. routine .. " routine may not have run. To run it, use control_voice_scene"
+        end
         return tool_success(msg, err)
     end, "write")
 

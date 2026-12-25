@@ -94,6 +94,12 @@
   <dt>Block Scenes with Blocked Lights <em>(Yes/No, default Yes)</em></dt>
   <dd>Whether the AI can run a lighting scene that includes a light it isn't allowed to control. See <a href="#scenes-write-control">Scenes and blocked lights</a>.</dd>
 
+  <dt>Allowed Voice Scenes <em>(read-only)</em></dt>
+  <dd>The voice scenes the AI can run. None are allowed until you add them. See <a href="#voice-scenes">Voice scenes</a>.</dd>
+
+  <dt>Add Voice Scene / Remove Voice Scene</dt>
+  <dd>Choose a scene from the list to allow it, or to stop allowing it.</dd>
+
   <dt>Allow Disarming through MCP <em>(No/Yes, default No)</em></dt>
   <dd>Whether the AI can disarm the alarm. Arming is not affected. See <a href="#alarm">Alarm systems</a>.</dd>
 
@@ -277,6 +283,24 @@ sudo update-ca-certificates</pre>
   <li>This applies only to the AI. Keypads, the Control4 app and Composer programming can always run every scene.</li>
 </ul>
 
+<h2 id="voice-scenes">Voice scenes</h2>
+
+<p>If your project has Control4's Alexa <strong>Voice Scene</strong> driver, the AI can run the voice scenes you created in it, with the programming already attached to their Turn On and Turn Off events. You don't need to copy or change that programming, and Alexa keeps working as before.</p>
+
+<ol>
+  <li>In this driver's Properties, open <strong>Add Voice Scene</strong> and choose a scene, such as Bedtime. Repeat for each one you want.</li>
+  <li><strong>Allowed Voice Scenes</strong> shows your choices. Use <strong>Remove Voice Scene</strong> to take one away.</li>
+  <li>If a new scene isn't in the list, run <strong>Refresh Device Cache</strong> on the Actions tab.</li>
+</ol>
+
+<ul>
+  <li><strong>Allow only what you want the AI to run.</strong> A voice scene runs whatever you programmed, which could include unlocking a door, opening a garage or disarming the alarm. Write Control, Block Scenes with Blocked Lights and Allow Disarming through MCP can't see inside that programming.</li>
+  <li><strong>Lights, music and joining rooms</strong> usually work better through this driver directly. Voice scenes are most useful for routines with their own programming.</li>
+  <li><strong>Buttons with the same name.</strong> If a button only shows whether a routine is on, the AI is told to run the voice scene instead of pressing the button.</li>
+  <li><strong>Renamed scenes</strong> must be removed and added again.</li>
+  <li><strong>Not documented by Control4.</strong> This uses the same request the Voice Scene driver gets for an Alexa command. It was tested with version 194 of that driver, and a later version could change it. If a scene isn't confirmed, the AI is told that it failed. This driver never reads or uses your Amazon login or voice PINs.</li>
+</ul>
+
 <h2 id="alarm">Alarm systems</h2>
 
 <p>Alarm partitions are listed as <strong>security</strong> devices. The AI can read each partition's state and arm it in the modes the panel offers (for example Stay, Away and Night). Partitions the panel marks as unused are not listed.</p>
@@ -318,7 +342,10 @@ sudo update-ca-certificates</pre>
   <dd>Media status for one room or all media rooms: power, selected source, volume, now playing, session (joined rooms) and available sources. Choose the room with <code>room_id</code> or <code>room</code> (name). Streaming sources show a <code>station_count</code>; pass <code>source_id</code> or <code>source</code> (name) to list one service's saved stations, or <code>include_stations: true</code> to list all of them. For video rooms, <code>playing_on</code> names the device the selection runs on and <code>video_path</code> lists the route.</dd>
 
   <dt><code>get_scenes</code></dt>
-  <dd>List Advanced Lighting scenes: rooms, whether each is active (for scenes that track their lights), its toggle scene, and any <code>blocked_lights</code> that stop the AI running it. Optional <code>room</code> filter.</dd>
+  <dd>List Advanced Lighting scenes: rooms, whether each is active (for scenes that track their lights), its toggle scene, and any <code>blocked_lights</code> that stop the AI running it. Optional <code>room</code> filter. <code>active_only: true</code> returns just the names of the scenes that are active now.</dd>
+
+  <dt><code>get_voice_scenes</code></dt>
+  <dd>List the voice scenes you have allowed. See <a href="#voice-scenes">Voice scenes</a>.</dd>
 
   <dt><code>get_device_profiles</code></dt>
   <dd>Show current Device Profiles configuration and count of built-in profiles.</dd>
@@ -341,6 +368,9 @@ sudo update-ca-certificates</pre>
 
   <dt><code>control_media</code></dt>
   <dd>Room-centric media control. Choose the room with <code>room_id</code>, <code>room</code> (name) or <code>"all"</code>. Actions: <code>play</code>, <code>pause</code>, <code>play_pause</code>, <code>stop</code>, <code>skip_fwd</code>, <code>skip_rev</code>, <code>set_volume</code>, <code>volume_up</code>, <code>volume_down</code>, <code>mute</code>, <code>unmute</code>, <code>mute_toggle</code>, <code>room_off</code>, <code>set_channel</code>, <code>channel_up</code>, <code>channel_down</code>, <code>select_source</code>, <code>select_station</code>, <code>join_session</code>, <code>thumbs_up</code>, <code>thumbs_down</code>. Names can be used instead of IDs: <code>select_source {source: "Netflix"}</code>, <code>select_station {station: "Hits 1", service: "SiriusXM"}</code>, <code>join_session {source_room: "Office"}</code> or <code>{source_service: "Pandora"}</code>. Replies name the station or source that was selected.</dd>
+
+  <dt><code>control_voice_scene</code></dt>
+  <dd>Run an allowed voice scene's Turn On or Turn Off programming, by <code>scene</code> (name) and <code>action</code> (<code>on</code> or <code>off</code>).</dd>
 
   <dt><code>set_device_profiles</code></dt>
   <dd>Write new Device Profiles JSON configuration.</dd>

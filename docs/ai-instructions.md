@@ -35,7 +35,7 @@ Music and video services: [SiriusXM, Pandora, Netflix, Roku, ...]
 
 ## Devices
 - Lights, locks, thermostats, blinds: `get_devices`, then `control_device`. To find one device, use its name: `get_devices(name="downstairs thermostat")`.
-- Thermostats: `heat_setpoint_f` is what it heats to and `cool_setpoint_f` what it cools to (`_c` for Celsius). `temperature_f` is the current temperature.
+- Thermostats: readings end in `_f` or `_c`, matching the thermostat's own `scale` (F or C). `heat_setpoint` is what it heats to, `cool_setpoint` what it cools to, and `temperature` the current temperature. Answer in that scale, and say °F or °C.
 - ALWAYS filter `get_devices` with `device_type` (light, lock, thermostat, blind, security, sensor, camera, relay, custom_device), `name`, `room_id` or `device_id`. Without a filter it returns the whole house and the answer gets lost.
 
 ## Lighting scenes

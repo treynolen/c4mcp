@@ -517,6 +517,27 @@ M.register("security", {
 
 -- Thermostat helpers
 
+local function normalize_scale(value)
+    local first = tostring(value or ""):upper():match("^%s*([CF])")
+    return first
+end
+
+--- Scale a thermostat uses, "C" or "F": its own SCALE variable (what the Control4
+-- screens follow), or the project's scale when it has none
+function M.device_scale(vars)
+    return normalize_scale(M.try_get_var(vars, "SCALE")) or require("modules.c4_home").get_scale()
+end
+
+--- Keep only the readings in the scale in use, so the two can't be mixed up.
+-- A reading that exists only in the other scale is kept.
+function M.keep_scale(state, scale)
+    local use, drop = "_c", "_f"
+    if scale == "F" then use, drop = "_f", "_c" end
+    for _, name in ipairs({ "temperature", "outdoor_temperature", "heat_setpoint", "cool_setpoint", "single_setpoint" }) do
+        if state[name .. use] ~= nil then state[name .. drop] = nil end
+    end
+end
+
 --- Read a setpoint as celsius, fahrenheit (nil, nil when the thermostat doesn't use it)
 -- The proxy leaves unused setpoints at 0 in both scales, which can't be a real
 -- reading (0C is 32F), so that is treated as "not set".
@@ -577,9 +598,9 @@ M.register("thermostat", {
                 if not args.setpoint then return nil, "setpoint is required for set_setpoint" end
                 local setpoint = tonumber(args.setpoint)
                 if not setpoint then return nil, "setpoint must be a number" end
-                -- Lazy-require c4_home for scale (breaks circular dep at call time, not load time)
-                local c4_home = require("modules.c4_home")
-                local scale = args.scale or c4_home.get_scale()
+                local vars = C4:GetDeviceVariables(device_id)
+                local scale = M.device_scale(vars)
+                if args.scale ~= nil and args.scale ~= "" then scale = normalize_scale(args.scale) end
                 if scale ~= "C" and scale ~= "F" then
                     return nil, "scale must be 'C' or 'F'"
                 end
@@ -592,7 +613,6 @@ M.register("thermostat", {
                     fahrenheit = setpoint * 9 / 5 + 32
                 end
                 local kelvin = celsius + 273.15
-                local vars = C4:GetDeviceVariables(device_id)
                 local setpoint_type = detect_setpoint_type(device_id, dev, vars)
                 local target = args.setpoint_target and tostring(args.setpoint_target):lower() or nil
                 if target and target ~= "heat" and target ~= "cool" then
@@ -643,7 +663,6 @@ M.register("thermostat", {
     get_state = function(device_id, dev, vars)
         local get_var = M.get_var_by_name
         local split_csv = M.split_csv
-        local c4_home = require("modules.c4_home")
 
         local hvac_modes = split_csv(get_var(vars, "HVAC_MODES_LIST", device_id) or "")
         local hold_modes = split_csv(get_var(vars, "HOLD_MODES_LIST", device_id) or "")
@@ -656,7 +675,7 @@ M.register("thermostat", {
             temperature_f = tonumber(get_var(vars, "TEMPERATURE_F", device_id)),
             hvac_state = get_var(vars, "HVAC_STATE", device_id),
             hold_mode = get_var(vars, "HOLD_MODE", device_id),
-            scale = c4_home.get_scale(),
+            scale = M.device_scale(vars),
             controls = {},
         }
 
@@ -701,7 +720,7 @@ M.register("thermostat", {
         end
 
         -- Setpoint action (always available)
-        -- Range is given in the project scale, which is what set_setpoint assumes
+        -- Range is given in the thermostat's scale, which is what set_setpoint assumes
         if state.scale == "F" then
             sp_min = math.floor(sp_min * 9 / 5 + 32 + 0.5)
             sp_max = math.floor(sp_max * 9 / 5 + 32 + 0.5)
@@ -747,6 +766,7 @@ M.register("thermostat", {
         if setpoint_type == "cool" or setpoint_type == "heat_cool" then
             state.cool_setpoint_c, state.cool_setpoint_f = read_setpoint(vars, "COOL")
         end
+        M.keep_scale(state, state.scale)
 
         return state
     end,

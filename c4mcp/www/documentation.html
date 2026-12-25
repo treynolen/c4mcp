@@ -585,6 +585,12 @@ sudo update-ca-certificates</pre>
 
 <p>Versions 4 and later are from the fork at <a href="https://github.com/treynolen/c4mcp">github.com/treynolen/c4mcp</a> (Trey Nolen w/ Claude Opus), based on <a href="https://github.com/oliverpell/c4mcp">oliverpell/c4mcp</a> v3.</p>
 
+<h3>Version 21</h3>
+<ul>
+  <li><code>get_devices</code> can find devices by <strong>name</strong>, such as "downstairs thermostat". If nothing matches, it lists the names.</li>
+  <li>Asking for a state field by an inexact name, such as "setpoint", now returns the matching values. Before, the value was left out without a warning, and a small AI model could make one up.</li>
+</ul>
+
 <h3>Version 20</h3>
 <ul>
   <li>Better guidance for AI assistants, especially small ones: clearer tool descriptions, and built-in instructions that cover scenes and the alarm. A <a href="https://github.com/treynolen/c4mcp/blob/master/docs/ai-instructions.md">full instructions template</a> is available for local models.</li>
